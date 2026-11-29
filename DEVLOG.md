@@ -1,6 +1,6 @@
 # Dev log
 
-How Kiro was used to build Necromancer. Source material for the Devpost write-up.
+How Kiro was used to build Dead Ringer. Source material for the Devpost write-up.
 Newest entries at the bottom.
 
 ## 2026-11-29 · Planning and Task 1 (repo skeleton)
@@ -14,7 +14,7 @@ Newest entries at the bottom.
   - Created steering docs. `cobol-semantics.md` is `fileMatch`-scoped so COBOL numeric rules
     only load when COBOL, Anatomy, Witness or prompt files are in context.
   - Created the spec (requirements in EARS form, design, tasks).
-  - Built FastAPI `/api/health`, the `necro` CLI, a Vite/React UI and one Docker image with
+  - Built FastAPI `/api/health`, the `ringer` CLI, a Vite/React UI and one Docker image with
     GnuCOBOL 3.1.2, running as a non-root user.
 - **Problems solved:** Vitest 2 bundled Vite 5 and clashed with Vite 6 (upgraded to Vitest 3).
   Docker builds timed out on this network; fixed with host-network builds, fewer parallel

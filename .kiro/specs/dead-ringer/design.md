@@ -15,7 +15,7 @@ flowchart TB
     WI --> NEW[Port: Python 3 / Rust]
     WI -->|counterexample| EX
     WI --> CERT[Certificate]
-    CLI[necro CLI --json] --> WI
+    CLI[ringer CLI --json] --> WI
     CREW[Kiro Crew conductor + workers] --> CLI
 ```
 

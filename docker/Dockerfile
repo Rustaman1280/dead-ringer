@@ -16,7 +16,7 @@ RUN apt-get update \
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
 # Run as an unprivileged user.
-RUN useradd --create-home --uid 10001 necro
+RUN useradd --create-home --uid 10001 ringer
 WORKDIR /app/backend
 
 # Fewer parallel downloads + longer timeout + cache mount: survives slow or flaky networks.
@@ -30,10 +30,10 @@ COPY prompts/ /app/prompts/
 COPY --from=ui /ui/dist /app/static
 
 ENV PATH="/app/backend/.venv/bin:$PATH" \
-    NECRO_STATIC_DIR=/app/static \
-    NECRO_MODE=public
+    RINGER_STATIC_DIR=/app/static \
+    RINGER_MODE=public
 
-USER necro
+USER ringer
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"
-CMD ["necro", "serve", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["ringer", "serve", "--host", "0.0.0.0", "--port", "8000"]

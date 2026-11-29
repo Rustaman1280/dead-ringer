@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Necromancer resurrects dead code into Python 3 (and optionally Rust) and proves the new code
+Dead Ringer resurrects dead code into Python 3 (and optionally Rust) and proves the new code
 behaves like the old code using differential property-based testing. It ships as a public web
 app for judges and as a Kiro Crew app (conductor + worker agents) that anyone can run locally.
 

@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
-from necromancer.api import create_app
-from necromancer.settings import Settings
+from deadringer.api import create_app
+from deadringer.settings import Settings
 
 
 def test_health_reports_ok_and_mode():

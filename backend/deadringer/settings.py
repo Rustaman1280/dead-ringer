@@ -15,8 +15,8 @@ class Settings:
 
 
 def load_settings() -> Settings:
-    mode = os.environ.get("NECRO_MODE", "local")
+    mode = os.environ.get("RINGER_MODE", "local")
     if mode not in ("local", "public"):
-        raise ValueError(f"NECRO_MODE must be 'local' or 'public', got {mode!r}")
-    static = os.environ.get("NECRO_STATIC_DIR")
+        raise ValueError(f"RINGER_MODE must be 'local' or 'public', got {mode!r}")
+    static = os.environ.get("RINGER_STATIC_DIR")
     return Settings(mode=mode, static_dir=Path(static) if static else None)

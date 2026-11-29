@@ -1,7 +1,7 @@
 # Implementation Plan
 
 - [x] 1. Repo skeleton and Kiro foundation
-  - FastAPI `/api/health`, `necro` CLI, Vite UI, Docker image with GnuCOBOL, CI, steering, spec
+  - FastAPI `/api/health`, `ringer` CLI, Vite UI, Docker image with GnuCOBOL, CI, steering, spec
   - _Requirements: 6.3_
 - [ ] 2. COBOL Crypt
   - `Crypt` protocol, `CobolCrypt` with timeout, memory limit and no network

@@ -16,7 +16,7 @@ export default function App() {
   return (
     <main className="graveyard">
       <header>
-        <h1>Necromancer</h1>
+        <h1>Dead Ringer</h1>
         <p className="tagline">Proof, not translation. Dead code rises only when it behaves the same.</p>
       </header>
 

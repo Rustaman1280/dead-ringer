@@ -3,13 +3,13 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from necromancer import __version__
-from necromancer.settings import Settings, load_settings
+from deadringer import __version__
+from deadringer.settings import Settings, load_settings
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
-    app = FastAPI(title="Necromancer", version=__version__)
+    app = FastAPI(title="Dead Ringer", version=__version__)
 
     @app.get("/api/health")
     def health() -> dict[str, str]:

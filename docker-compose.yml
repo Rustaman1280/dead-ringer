@@ -1,5 +1,5 @@
 services:
-  necromancer:
+  dead-ringer:
     build:
       context: .
       dockerfile: docker/Dockerfile
@@ -8,4 +8,4 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     environment:
-      NECRO_MODE: ${NECRO_MODE:-local}
+      RINGER_MODE: ${RINGER_MODE:-local}
