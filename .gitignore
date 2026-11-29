@@ -1,0 +1,23 @@
+# NOTE: never ignore /.kiro — it is required for the Kiroween submission.
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Runtime data
+var/
+*.sqlite3
+
+# Secrets
+.env
+.env.*
+!.env.example

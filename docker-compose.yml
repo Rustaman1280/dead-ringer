@@ -1,0 +1,11 @@
+services:
+  necromancer:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      # Build with the host's network; avoids flaky IPv6 inside the builder.
+      network: host
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      NECRO_MODE: ${NECRO_MODE:-local}

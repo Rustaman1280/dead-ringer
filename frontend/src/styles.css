@@ -1,0 +1,75 @@
+:root {
+  --night: #0b0d12;
+  --fog: #1a1f2b;
+  --bone: #e8e4d8; /* ~15:1 contrast on --night */
+  --ectoplasm: #7dffb0;
+  --ember: #ff9b54;
+  color-scheme: dark;
+  font-family: "Iowan Old Style", Georgia, serif;
+  background: var(--night);
+  color: var(--bone);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% 120%, rgba(125, 255, 176, 0.12), transparent 60%),
+    var(--night);
+}
+
+.graveyard {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+  display: grid;
+  gap: 2rem;
+}
+
+h1 {
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  letter-spacing: 0.08em;
+  margin: 0;
+  color: var(--ectoplasm);
+  text-shadow: 0 0 18px rgba(125, 255, 176, 0.45);
+}
+
+.tagline {
+  margin: 0.5rem 0 0;
+  font-style: italic;
+}
+
+.plots {
+  border: 1px dashed #3a4256;
+  border-radius: 12px;
+  padding: 2rem;
+  background: var(--fog);
+  text-align: center;
+  animation: fog-drift 8s ease-in-out infinite alternate;
+}
+
+.plots h2 {
+  margin-top: 0;
+}
+
+footer {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.warn {
+  color: var(--ember);
+}
+
+@keyframes fog-drift {
+  from { box-shadow: 0 0 0 rgba(125, 255, 176, 0); }
+  to { box-shadow: 0 0 32px rgba(125, 255, 176, 0.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

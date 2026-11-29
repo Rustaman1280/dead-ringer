@@ -1,0 +1,36 @@
+# Implementation Plan
+
+- [x] 1. Repo skeleton and Kiro foundation
+  - FastAPI `/api/health`, `necro` CLI, Vite UI, Docker image with GnuCOBOL, CI, steering, spec
+  - _Requirements: 6.3_
+- [ ] 2. COBOL Crypt
+  - `Crypt` protocol, `CobolCrypt` with timeout, memory limit and no network
+  - _Requirements: 1.1, 1.2, 1.3_
+- [ ] 3. COBOL Anatomy
+  - PIC/copybook parser, fixed-width codec, roundtrip property test
+  - _Requirements: 2.1, 2.2, 2.3_
+- [ ] 4. Witness
+  - Hypothesis strategies from schema, differential run, shrinking, `Verdict`
+  - _Requirements: 3.1, 3.2, 3.3_
+- [ ] 5. CardDemo CBACT04C corpse
+  - VSAM to sequential adaptation, `ADAPTATION.md`, sample data, golden test
+  - _Requirements: 1.1_
+- [ ] 6. Archaeologist
+  - `LLMProvider` (Bedrock, Fake, Cached), spec JSON to Markdown
+  - _Requirements: 4.1, 6.2_
+- [ ] 7. Exorcist and resurrection loop
+  - _Requirements: 4.2, 4.3_
+- [ ] 8. Kiro Crew app (conductor + workers, `--json` CLI contract, verify-on-save hook)
+  - _Requirements: 4.4_
+- [ ] 9. API, job runner, SSE
+  - _Requirements: 5.1, 6.1, 6.2_
+- [ ] 10. Graveyard UI
+  - _Requirements: 5.1, 5.2, 5.3_
+- [ ] 11. Proof certificate
+  - _Requirements: 5.4_
+- [ ] 12. Second corpse: Python 2 library
+  - _Requirements: 1.1, 2.1_
+- [ ] 13. (stretch) Rust target
+- [ ] 14. Deploy to AWS (public mode)
+  - _Requirements: 6.1, 6.2, 6.3_
+- [ ] 15. Submission materials

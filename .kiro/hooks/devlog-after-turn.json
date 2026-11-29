@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Update DEVLOG after agent turn",
+      "trigger": "Stop",
+      "description": "Keeps DEVLOG.md current so the Kiroween write-up has a record of how each Kiro feature was used.",
+      "action": {
+        "type": "agent",
+        "prompt": "If this turn changed project files, make sure DEVLOG.md has an entry for today covering: which Kiro features were used (spec, steering, hooks, Crew agents, MCP, PBT, powers), what was built, and any problem solved and how. Extend today's entry instead of duplicating it. Keep it short and factual. If nothing changed, do nothing."
+      }
+    }
+  ]
+}
