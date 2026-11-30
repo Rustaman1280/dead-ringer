@@ -40,19 +40,31 @@ const EPITAPH: Record<StoneState, string> = {
   restless: "the port disagrees",
 };
 
+const RIP: Record<StoneState, string> = {
+  buried: "R.I.P.",
+  stirring: "R.I.P.",
+  risen: "RISEN",
+  uneasy: "R.I.P.",
+  restless: "RESTLESS",
+};
+
 export function Graveyard({ stones, casesRun }: { stones: Stone[]; casesRun: number }) {
   const files = [...new Set(stones.map((s) => s.file))];
+  const risen = stones.filter((s) => s.state === "risen").length;
   return (
-    <section className="graveyard-plots" aria-labelledby="plots-title">
-      <h2 id="plots-title">The graveyard</h2>
-      <p className="hint">
-        Each tombstone is one output field. It rises when the port matched the original code on every
-        comparison of that field.
-      </p>
+    <section className="graveyard" aria-labelledby="plots-title">
+      <div className="section-head">
+        <p className="kicker">The graveyard</p>
+        <h2 id="plots-title">One tombstone for every output field</h2>
+        <p className="sub">
+          A tombstone rises when the port matched the original code on every comparison of that field, and cracks
+          when they disagree. {risen > 0 && <strong>{risen} of {stones.length} have risen.</strong>}
+        </p>
+      </div>
       {files.map((file) => (
         <div key={file} className="plot">
-          <h3>
-            {file} <span className="muted">output file</span>
+          <h3 className="plot__title">
+            <span className="mono">{file}</span> <span className="muted">output file</span>
           </h3>
           <ul className="stones">
             {stones
@@ -61,16 +73,16 @@ export function Graveyard({ stones, casesRun }: { stones: Stone[]; casesRun: num
                 <li
                   key={s.id}
                   className={`stone stone--${s.state}`}
-                  style={{ animationDelay: `${(i % 12) * 70}ms` }}
+                  style={{ animationDelay: `${(i % 14) * 60}ms` }}
                   aria-label={`${s.field}: ${EPITAPH[s.state]}${s.compared ? `, ${s.compared} comparisons, ${s.mismatched} mismatches` : ""}`}
                 >
                   <span className="stone__rip" aria-hidden="true">
-                    {s.state === "risen" ? "RISEN" : s.state === "restless" ? "RESTLESS" : "R.I.P."}
+                    {RIP[s.state]}
                   </span>
                   <span className="stone__name">{s.field}</span>
                   <span className="stone__pic">{s.pic}</span>
                   <span className="stone__count">
-                    {s.compared > 0 ? `${s.compared - s.mismatched}/${s.compared}` : s.state === "stirring" ? `${casesRun}…` : "—"}
+                    {s.compared > 0 ? `${s.compared - s.mismatched}/${s.compared}` : s.state === "stirring" ? `${casesRun}…` : "·"}
                   </span>
                 </li>
               ))}

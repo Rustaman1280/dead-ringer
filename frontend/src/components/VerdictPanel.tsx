@@ -4,42 +4,57 @@ function nonBlank(record: Record<string, string>): [string, string][] {
   return Object.entries(record).filter(([, v]) => v.trim() !== "" && !/^-?0+(\.0+)?$/.test(v.trim()));
 }
 
+/** The coroner's report: a certificate when the port has risen, a death certificate with the
+ *  minimal counterexample when it is restless. */
 export function VerdictPanel({ verdict, jobId, error }: { verdict: Verdict | null; jobId: string | null; error?: string }) {
   if (error && !verdict) {
     return (
-      <section className="verdict verdict--restless" aria-live="polite">
-        <h2>Restless</h2>
+      <article className="paper paper--restless" aria-live="polite">
+        <div className="stamp">FAILED</div>
+        <h3>The ritual failed</h3>
         <p>{error}</p>
-      </section>
+      </article>
     );
   }
-  if (!verdict) return null;
+  if (!verdict) {
+    return (
+      <article className="paper paper--empty">
+        <h3>No verdict yet</h3>
+        <p>Summon the Witness. The report appears here: a certificate, or the smallest input that proves the port wrong.</p>
+      </article>
+    );
+  }
   const cx = verdict.counterexample;
   return (
-    <section className={`verdict ${verdict.equivalent ? "verdict--risen" : "verdict--restless"}`} aria-live="polite">
+    <article className={`paper ${verdict.equivalent ? "paper--risen" : "paper--restless"}`} aria-live="polite">
+      <div className="stamp">{verdict.equivalent ? "RISEN" : "RESTLESS"}</div>
       {verdict.equivalent ? (
         <>
-          <h2>Risen: a dead ringer</h2>
+          <h3>Risen: a dead ringer</h3>
+          <p className="paper__meta">
+            {verdict.new} vs {verdict.old} · seed {verdict.seed}
+          </p>
           <p>
             <strong>{verdict.new}</strong> matched <strong>{verdict.old}</strong> on every output field across{" "}
-            <strong>{verdict.cases_run}</strong> generated cases ({verdict.records_compared} output records), seed{" "}
-            {verdict.seed}.
+            <strong>{verdict.cases_run}</strong> generated cases ({verdict.records_compared} output records).
           </p>
         </>
       ) : (
         <>
-          <h2>Restless: the port diverges</h2>
+          <h3>Restless: the port diverges</h3>
+          <p className="paper__meta">
+            {verdict.new} vs {verdict.old} · found after {verdict.cases_run} cases · seed {verdict.seed}
+          </p>
           {verdict.error ? (
             <p>{verdict.error}</p>
           ) : (
             <p>
-              Found after {verdict.cases_run} cases (seed {verdict.seed}) and shrunk to the smallest input that still
-              shows the difference. Original: {cx?.old}. Port: {cx?.new}.
+              Shrunk to the smallest input that still shows the difference. Original: {cx?.old}. Port: {cx?.new}.
             </p>
           )}
           {cx && (
             <div className="cx">
-              <h3>Where they disagree</h3>
+              <h4>Where they disagree</h4>
               <table>
                 <thead>
                   <tr>
@@ -60,7 +75,7 @@ export function VerdictPanel({ verdict, jobId, error }: { verdict: Verdict | nul
                   ))}
                 </tbody>
               </table>
-              <h3>The minimal input</h3>
+              <h4>The minimal input</h4>
               {Object.entries(cx.inputs).map(([file, records]) => (
                 <details key={file} open={records.length <= 2}>
                   <summary>
@@ -84,15 +99,13 @@ export function VerdictPanel({ verdict, jobId, error }: { verdict: Verdict | nul
         </>
       )}
       {jobId && (
-        <p className="cert-links">
-          <a className="button button--ghost" href={`/api/jobs/${jobId}/certificate?format=html`} target="_blank" rel="noreferrer">
+        <p className="paper__links">
+          <a href={`/api/jobs/${jobId}/certificate?format=html`} target="_blank" rel="noreferrer">
             {verdict.equivalent ? "Open the Certificate of Resurrection" : "Open the death certificate"}
           </a>
-          <a className="button button--ghost" href={`/api/jobs/${jobId}/certificate?format=md`}>
-            Download as Markdown
-          </a>
+          <a href={`/api/jobs/${jobId}/certificate?format=md`}>Download as Markdown</a>
         </p>
       )}
-    </section>
+    </article>
   );
 }
