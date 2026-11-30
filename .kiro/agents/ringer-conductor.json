@@ -28,15 +28,17 @@
   "includeMcpJson": false,
   "mcpServers": {
     "kirocrew-work": {
-      "command": "kirocrew",
+      "command": "sh",
       "args": [
-        "mcp-work"
+        "-c",
+        "exec \"$(command -v kirocrew || echo \"$HOME/.kiro/crew-venv/bin/kirocrew\")\" mcp-work"
       ]
     },
     "kirocrew-dashboard": {
-      "command": "kirocrew",
+      "command": "sh",
       "args": [
-        "mcp-dashboard"
+        "-c",
+        "exec \"$(command -v kirocrew || echo \"$HOME/.kiro/crew-venv/bin/kirocrew\")\" mcp-dashboard"
       ]
     }
   },
