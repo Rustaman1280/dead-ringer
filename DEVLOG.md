@@ -243,3 +243,18 @@ Newest entries at the bottom.
 - **Checked:** a 150-case CardDemo witness (28 s) and the fpformat agent replay (15 s) through
   https://deadringer.rus.my.id, including the SSE stream. The earlier instabox URL in this log
   and in `submission/` now points here.
+
+## 2026-11-30 · Redesign of the web app
+
+- **Process:** an HTML mock (artifact) was shown and approved before any code changed, so the
+  design was agreed once. Each section was then checked with headless-Chrome screenshots at
+  1440 px and 390 px, and fixed where it broke (headline wrapping, moon overlapping the kicker,
+  stamp over the certificate title, wrapping nav on phones).
+- **Built:** full-bleed hero with a certificate card from the real Crew run (150 cases, 518
+  records, 0 mismatches) and an SVG graveyard skyline; corpses as gravestones; ports as tagged
+  cards (Agents, Hand, Trap); the Witness as a heart monitor (beats while running, steady when
+  risen, broken flatline when restless); verdicts as a coroner's report on paper with a stamp;
+  tombstones with engraved field names; a how-it-works strip for the three agents; collapsible
+  field notes. Fonts are self-hosted (Cormorant Garamond, Inter, JetBrains Mono), no third-party
+  requests. Contrast stays at WCAG AA, controls work by keyboard, motion respects
+  `prefers-reduced-motion`. Component tests unchanged and passing.

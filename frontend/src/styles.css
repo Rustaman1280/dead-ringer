@@ -1186,6 +1186,26 @@ legend {
     margin-top: 0;
     max-width: 420px;
   }
+  .proof-card__kicker,
+  .proof-card__title {
+    padding-right: 6.5rem;
+  }
+  .hero__moon {
+    width: 64px;
+    top: 0.75rem;
+    right: 0.75rem;
+  }
+  .hero {
+    padding-top: 4.5rem;
+  }
+  .nav__brand {
+    white-space: nowrap;
+    font-size: 1.25rem;
+  }
+  .nav nav a {
+    white-space: nowrap;
+    font-size: 0.82rem;
+  }
   .how__steps li::after {
     display: none;
   }
