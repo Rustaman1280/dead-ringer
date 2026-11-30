@@ -86,6 +86,7 @@ def _corpse_summary(c: Corpse) -> dict[str, Any]:
         "language": c.language,
         "summary": c.summary,
         "program": c.program_source.stem,
+        "origin": c.origin,
         "cases": c.cases,
         "outputs": [
             {"name": d.name, "fields": [f.name for f in d.schema.data_fields]} for d in c.outputs
@@ -272,7 +273,8 @@ def _witness_job(corpse: Corpse, port: Path | None, cases: int, seed: int, emit)
 
     emit({"type": "state", "state": "transcribing"})
     legacy = corpse.legacy_crypt()
-    legacy.compile()
+    if hasattr(legacy, "compile"):
+        legacy.compile()
     emit({"type": "state", "state": "witnessing", "round": 1})
     new = corpse.port_crypt(port)
     emit({"type": "port", "round": 1, "name": new.name})

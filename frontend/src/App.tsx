@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, watchJob, type CorpseDetail, type Job, type JobEvent, type JobState, type Verdict } from "./api";
+import { api, watchJob, type CorpseDetail, type CorpseSummary, type Job, type JobEvent, type JobState, type Verdict } from "./api";
 import { Graveyard, stonesFor } from "./components/Graveyard";
 import { VerdictPanel } from "./components/VerdictPanel";
 import { SideBySide } from "./components/CodeView";
@@ -7,7 +7,7 @@ import { Markdown } from "./components/Markdown";
 
 const RITUAL: { state: JobState; label: string; kinds: ("witness" | "resurrect")[] }[] = [
   { state: "excavating", label: "Excavate", kinds: ["resurrect"] },
-  { state: "transcribing", label: "Exhume COBOL", kinds: ["witness", "resurrect"] },
+  { state: "transcribing", label: "Exhume", kinds: ["witness", "resurrect"] },
   { state: "exorcising", label: "Exorcise", kinds: ["resurrect"] },
   { state: "witnessing", label: "Witness", kinds: ["witness", "resurrect"] },
 ];
@@ -15,10 +15,16 @@ const RITUAL: { state: JobState; label: string; kinds: ("witness" | "resurrect")
 const PORT_LABEL: Record<string, string> = {
   agent: "Agent port (Archaeologist + Exorcist, via Kiro CLI)",
   cbact04c: "Hand port (written spec-first with Kiro)",
+  reference: "Hand port (written spec-first with Kiro)",
   naive: "Naive port (a quick translation)",
 };
-const PORT_ORDER = ["agent", "cbact04c", "naive"];
+const PORT_ORDER = ["agent", "cbact04c", "reference", "naive"];
 const rank = (name: string) => (PORT_ORDER.includes(name) ? PORT_ORDER.indexOf(name) : PORT_ORDER.length);
+
+const LANGUAGE: Record<string, { name: string; runtime: string; code: "cobol" | "python" }> = {
+  cobol: { name: "COBOL", runtime: "GnuCOBOL 3.2", code: "cobol" },
+  python2: { name: "Python 2", runtime: "a real Python 2.7.18", code: "python" },
+};
 
 type Run = {
   job: Job;
@@ -31,6 +37,7 @@ type Run = {
 };
 
 export default function App() {
+  const [corpses, setCorpses] = useState<CorpseSummary[]>([]);
   const [corpse, setCorpse] = useState<CorpseDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [port, setPort] = useState<string>("");
@@ -40,37 +47,50 @@ export default function App() {
   const [startError, setStartError] = useState<string | null>(null);
   const unsubscribe = useRef<(() => void) | null>(null);
 
+  const openCorpse = useCallback(async (name: string) => {
+    const c = await api.corpse(name);
+    unsubscribe.current?.();
+    setRun(null);
+    setStartError(null);
+    setCorpse(c);
+    setPort(c.ports.find((p) => p.default)?.name ?? c.ports[0]?.name ?? "");
+    setCases(Math.min(c.cases, 300));
+    return c;
+  }, []);
+
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const shared = params.get("job");
     api
       .corpses()
-      .then((list) => (list.length ? api.corpse(list[0].name) : Promise.reject(new Error("no corpses"))))
-      .then((c) => {
-        setCorpse(c);
-        setPort(c.ports.find((p) => p.default)?.name ?? c.ports[0]?.name ?? "");
-        setCases(Math.min(c.cases, 300));
-        // Shareable verdicts: /?job=<id> reopens a finished (or running) job.
-        const shared = new URLSearchParams(window.location.search).get("job");
+      .then(async (list) => {
+        if (!list.length) throw new Error("no corpses");
+        setCorpses(list);
+        // Shareable verdicts: /?job=<id> reopens a finished (or running) job on its corpse.
         if (shared && /^[a-f0-9]{6,32}$/.test(shared)) {
-          api
-            .job(shared)
-            .then((job) => {
-              if (job.params.port) setPort(job.params.port);
-              setRun({
-                job,
-                state: job.state,
-                casesRun: (job.result?.verdict as Verdict | undefined)?.cases_run ?? 0,
-                records: (job.result?.verdict as Verdict | undefined)?.records_compared ?? 0,
-                round: 1,
-                verdict: (job.result?.verdict as Verdict | undefined) ?? null,
-                error: job.result?.error as string | undefined,
-              });
-            })
-            .catch(() => undefined);
+          const job = await api.job(shared).catch(() => null);
+          if (job) {
+            await openCorpse(job.corpse);
+            if (job.params.port) setPort(job.params.port);
+            const v = (job.result?.verdict as Verdict | undefined) ?? null;
+            setRun({
+              job,
+              state: job.state,
+              casesRun: v?.cases_run ?? 0,
+              records: v?.records_compared ?? 0,
+              round: 1,
+              verdict: v,
+              error: job.result?.error as string | undefined,
+            });
+            return;
+          }
         }
+        const wanted = params.get("corpse");
+        await openCorpse(list.some((c) => c.name === wanted) ? wanted! : list[0].name);
       })
       .catch((e: Error) => setLoadError(e.message));
     return () => unsubscribe.current?.();
-  }, []);
+  }, [openCorpse]);
 
   const running = !!run && !["risen", "restless", "failed"].includes(run.state);
 
@@ -145,6 +165,7 @@ export default function App() {
       ? run.job.result.port_source
       : selectedPort?.source ?? "";
   const kind = run?.job.kind ?? "witness";
+  const lang = LANGUAGE[corpse.language] ?? LANGUAGE.cobol;
   const progress = run ? Math.min(100, Math.round((run.casesRun / Math.max(1, run.job.params.cases)) * 100)) : 0;
 
   return (
@@ -154,13 +175,33 @@ export default function App() {
       <div className="fog fog--2" aria-hidden="true" />
       <Header />
 
+      {corpses.length > 1 && (
+        <nav className="corpse-picker" aria-label="Choose a corpse">
+          {corpses.map((c) => (
+            <button
+              key={c.name}
+              className={`corpse-tab ${c.name === corpse.name ? "corpse-tab--on" : ""}`}
+              aria-pressed={c.name === corpse.name}
+              disabled={running}
+              onClick={() => {
+                window.history.replaceState(null, "", `?corpse=${c.name}`);
+                openCorpse(c.name).catch((e: Error) => setStartError(e.message));
+              }}
+            >
+              <span className="corpse-tab__lang">{(LANGUAGE[c.language] ?? LANGUAGE.cobol).name}</span>
+              <span className="corpse-tab__title">{c.title}</span>
+            </button>
+          ))}
+        </nav>
+      )}
+
       <section className="corpse" aria-labelledby="corpse-title">
-        <p className="eyebrow">Corpse exhumed from AWS CardDemo</p>
+        <p className="eyebrow">Corpse exhumed from {corpse.origin || "the past"}</p>
         <h2 id="corpse-title">{corpse.title}</h2>
-        <p>{corpse.summary}</p>
+        <Markdown text={corpse.summary} headingOffset={2} />
         <p className="muted">
-          The original program runs unchanged under GnuCOBOL. Dead Ringer feeds it and the modern port the same
-          generated bank data, then compares every output field.
+          The original {lang.name} code runs unchanged under {lang.runtime}. Dead Ringer feeds it and the modern port
+          the same generated inputs, then compares every output field.
         </p>
       </section>
 
@@ -239,14 +280,20 @@ export default function App() {
 
       <Graveyard stones={stones} casesRun={run?.casesRun ?? 0} />
 
-      <SideBySide cobol={corpse.source} port={portSource} portLabel={PORT_LABEL[port] ?? "Python 3 port"} />
+      <SideBySide
+        cobol={corpse.source}
+        lang={lang.code}
+        originalLabel={`Original ${lang.name} (unchanged source)`}
+        port={portSource}
+        portLabel={PORT_LABEL[port] ?? "Python 3 port"}
+      />
 
       {corpse.spec && (
         <section className="notes" aria-labelledby="spec-title">
           <h2 id="spec-title">The Archaeologist's spec</h2>
           <p className="muted">
-            Written by the Archaeologist agent from the COBOL alone, in Kiro spec format. Every rule cites the paragraph it
-            came from. It found the truncation and the never-updated last account on its own.
+            Written by the Archaeologist agent from the {lang.name} source alone, in Kiro spec format. Every rule cites
+            the {lang.code === "cobol" ? "paragraph" : "function"} it came from.
           </p>
           <details>
             <summary>Read the excavated requirements</summary>

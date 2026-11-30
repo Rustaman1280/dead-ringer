@@ -9,8 +9,17 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---- Runtime ----
+# ---- Python 2.7 (legacy runtime for Python 2 corpses), from the official image ----
+FROM python:2.7-slim-buster AS py2
+
 # Debian trixie ships GnuCOBOL 3.2, the same version used in development and CI.
 FROM python:3.12-slim-trixie
+# Python 2.7.18 interpreter and standard library. It needs only libc/libm, which trixie's
+# newer glibc still provides. Distinct paths: nothing of Python 3.12 is overwritten.
+COPY --from=py2 /usr/local/bin/python2.7 /usr/local/bin/python2.7
+COPY --from=py2 /usr/local/lib/python2.7 /usr/local/lib/python2.7
+COPY --from=py2 /usr/local/lib/libpython2.7.so.1.0 /usr/local/lib/libpython2.7.so.1.0
+RUN ldconfig && python2.7 -c "import fpformat"
 RUN apt-get update \
     && apt-get install -y --no-install-recommends gnucobol3 gcc libc6-dev \
     && rm -rf /var/lib/apt/lists/*

@@ -186,3 +186,28 @@ Newest entries at the bottom.
 - **Agent ports now:** two independent agent paths both produced proven ports: the backend loop
   with Kiro CLI as the model (`corpses/carddemo/port/agent.py`) and the Kiro Crew run
   (`crew-runs/carddemo/round-1/port.py`).
+
+## 2026-11-30 · Task 12: second corpse, a Python 2 module (fpformat)
+
+- **Kiro features:** a new `fileMatch` steering doc, `python2-semantics.md`, which loads for
+  the Python 2 corpse and is also injected into the Exorcist prompt for Python 2 corpses (the
+  COBOL corpse keeps `cobol-semantics.md`); spec task 12 closed; PBT generators and a mutation
+  test; Kiro CLI as the model for the agents.
+- **Choice of corpse:** `fpformat`, deleted from Python in 3.0, unchanged 2.7.18 source run by a
+  real Python 2.7 copied from the official image (user-local for dev, multi-stage `COPY` into
+  the Docker image). It is small, deterministic, and has a sharp port trap: decimal-text
+  rounding (`fix(2.675, 2) == '2.68'`, Python 3 gives `2.67`) and Python 2 long reprs.
+- **Engine changes, no corpse-specific code:** JSON-lines contracts next to fixed-width
+  records; a `python2` crypt; Python "units" (functions and classes, found by regex because
+  Python 2 source does not parse as Python 3) instead of COBOL paragraphs; per-language prompt
+  files in `prompts/python2/`. The COBOL prompts were left byte-identical, so the recorded
+  CardDemo answers still replay (checked).
+- **Problems solved:** field simplification blanked every JSON field and produced inputs the
+  generator can never make (`x_type=''`); it is now skipped for JSON-lines files. Rule
+  citations were compared case-sensitively against uppercase COBOL names; now case-insensitive.
+- **Result:** `ringer resurrect corpses/fpformat --llm kiro-cli`: risen in round 1 (75 s), then
+  300 more cases each for seeds 1 to 3 still equivalent. The Archaeologist listed 12 quirks
+  unaided, including the `L` suffix, fix() swallowing errors while sci() raises, and `$`
+  matching before a trailing newline. The naive f-string port is rejected on the first case
+  (`fix('', 0)` is `'0'`). A mutation test proves the generator reaches 64-bit-overflow ints.
+- **UI:** corpse picker; labels and code highlighting follow the corpse's language.

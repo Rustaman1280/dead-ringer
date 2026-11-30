@@ -88,6 +88,7 @@ it("app loads the corpse and offers both ports", async () => {
     language: "cobol",
     summary: "Monthly interest.",
     program: "CBACT04C",
+    origin: "AWS CardDemo",
     cases: 150,
     outputs: [],
     source: "       IDENTIFICATION DIVISION.\n",

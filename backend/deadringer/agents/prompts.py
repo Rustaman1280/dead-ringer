@@ -27,9 +27,16 @@ class Prompt:
 _SECTION = re.compile(r"^# .+\((system|task)\)\s*$", re.MULTILINE)
 
 
-def load_prompt(name: str) -> Prompt:
-    """A prompt file has `# X (system)` and/or `# X (task)` sections."""
-    text = (prompts_dir() / f"{name}.md").read_text()
+def load_prompt(name: str, language: str = "cobol") -> Prompt:
+    """A prompt file has `# X (system)` and/or `# X (task)` sections.
+
+    COBOL prompts live in prompts/; other languages in prompts/<language>/ (falling back to the
+    shared file when a language has no variant).
+    """
+    path = prompts_dir() / language / f"{name}.md"
+    if language == "cobol" or not path.exists():
+        path = prompts_dir() / f"{name}.md"
+    text = path.read_text()
     parts: dict[str, str] = {}
     matches = list(_SECTION.finditer(text))
     for i, m in enumerate(matches):
@@ -44,10 +51,17 @@ def render(template: str, **values: str) -> str:
     return pattern.sub(lambda m: values[m.group(1)], template) if pattern else template
 
 
+SEMANTICS_STEERING = {"cobol": "cobol-semantics.md", "python2": "python2-semantics.md"}
+
+
 def cobol_semantics() -> str:
-    """The `cobol-semantics` steering doc, without front matter: the same rules Kiro follows
+    return semantics("cobol")
+
+
+def semantics(language: str) -> str:
+    """The language's semantics steering doc, without front matter: the same rules Kiro follows
     while developing are given to the Exorcist at runtime."""
-    text = (steering_dir() / "cobol-semantics.md").read_text()
+    text = (steering_dir() / SEMANTICS_STEERING[language]).read_text()
     if text.startswith("---"):
         text = text.split("---", 2)[2]
     return text.strip()

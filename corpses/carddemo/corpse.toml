@@ -1,6 +1,7 @@
 name = "carddemo"
 title = "CardDemo interest calculation (CBACT04C)"
 language = "cobol"
+origin = "AWS CardDemo, a mainframe credit-card application"
 summary = """AWS CardDemo batch program CBACT04C (job INTCALC). For every transaction-category \
 balance it looks up the account, its card and the disclosure-group interest rate, writes a \
 monthly-interest transaction and adds the total interest to the account balance."""

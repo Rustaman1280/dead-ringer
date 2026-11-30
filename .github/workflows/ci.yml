@@ -46,3 +46,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f docker/Dockerfile -t dead-ringer .
+      # The image is the only place with both legacy runtimes: witness one port per corpse.
+      - run: docker run --rm dead-ringer ringer verify /app/corpses/carddemo --cases 40
+      - run: docker run --rm dead-ringer ringer verify /app/corpses/fpformat --cases 80

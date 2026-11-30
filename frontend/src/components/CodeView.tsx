@@ -62,12 +62,24 @@ export function Code({ source, lang, label }: { source: string; lang: Lang; labe
   );
 }
 
-export function SideBySide({ cobol, port, portLabel }: { cobol: string; port: string; portLabel: string }) {
+export function SideBySide({
+  cobol,
+  port,
+  portLabel,
+  lang = "cobol",
+  originalLabel = "Original COBOL (unchanged source)",
+}: {
+  cobol: string;
+  port: string;
+  portLabel: string;
+  lang?: Lang;
+  originalLabel?: string;
+}) {
   return (
     <section className="side-by-side" aria-labelledby="code-title">
       <h2 id="code-title">The dead and its ringer</h2>
       <div className="split">
-        <Code source={cobol} lang="cobol" label="Original COBOL (unchanged AWS CardDemo source)" />
+        <Code source={cobol} lang={lang} label={originalLabel} />
         <Code source={port} lang="python" label={portLabel} />
       </div>
     </section>

@@ -44,7 +44,7 @@ export function VerdictPanel({ verdict, jobId, error }: { verdict: Verdict | nul
                 <thead>
                   <tr>
                     <th scope="col">Output</th>
-                    <th scope="col">Original COBOL</th>
+                    <th scope="col">Original</th>
                     <th scope="col">Port</th>
                   </tr>
                 </thead>

@@ -7,7 +7,7 @@ import json
 import re
 
 from deadringer.agents.archaeologist import Spec, render_requirements
-from deadringer.agents.prompts import cobol_semantics, load_prompt, render
+from deadringer.agents.prompts import load_prompt, render, semantics
 from deadringer.corpse import Corpse, FileDecl
 from deadringer.llm import LLMProvider
 from deadringer.witness import Counterexample
@@ -29,6 +29,12 @@ def extract_python(text: str) -> str:
 
 
 def _layout(decl: FileDecl, role: str) -> str:
+    if decl.framing == "jsonl":
+        names = ", ".join(f'"{f.name}"' for f in decl.schema.data_fields)
+        return (
+            f"### {decl.name} ({role}; JSON lines)\n\n"
+            f"One JSON object per line with exactly these keys, every value a string: {names}."
+        )
     if decl.indexed:
         fmt = "sequential dump of an INDEXED file: one record per line, primary-key order"
     elif decl.framing == "fixed":
@@ -45,6 +51,8 @@ def _layout(decl: FileDecl, role: str) -> str:
 def contract_text(corpse: Corpse) -> str:
     parts = [_layout(d, "input") for d in corpse.inputs]
     parts += [_layout(d, "output") for d in corpse.outputs]
+    if corpse.language != "cobol":
+        return "\n\n".join(parts)
     parts.append(
         "Line-oriented files may have trailing spaces stripped; pad each line to the record "
         "length when reading. Signed DISPLAY numbers use a trailing overpunch: the last digit "
@@ -54,9 +62,10 @@ def contract_text(corpse: Corpse) -> str:
 
 
 def build_prompt(corpse: Corpse, spec: Spec) -> tuple[str, str]:
-    prompt = load_prompt("exorcist")
-    system = render(prompt.system, semantics=cobol_semantics())
-    env = ", ".join(sorted({*corpse.env, "RINGER_CLOCK"})) or "(none)"
+    prompt = load_prompt("exorcist", corpse.language)
+    system = render(prompt.system, semantics=semantics(corpse.language))
+    clock = {"RINGER_CLOCK"} if corpse.language == "cobol" else set()
+    env = ", ".join(sorted({*corpse.env, *clock})) or "(none)"
     task = render(
         prompt.task,
         program=spec.program,
@@ -88,7 +97,7 @@ def exorcise(corpse: Corpse, spec: Spec, llm: LLMProvider) -> str:
 
 def repair(corpse: Corpse, spec: Spec, llm: LLMProvider, previous: str, cx: Counterexample) -> str:
     system, _ = build_prompt(corpse, spec)
-    prompt = load_prompt("exorcist-repair")
+    prompt = load_prompt("exorcist-repair", corpse.language)
     task = render(
         prompt.task,
         program=spec.program,

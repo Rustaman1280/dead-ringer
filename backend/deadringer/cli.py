@@ -290,9 +290,7 @@ def prompt(
     elif role in ("exorcist", "repair"):
         if not spec:
             raise typer.BadParameter("--spec is required")
-        paragraphs = archaeologist.cobol_paragraphs(
-            corpse.program_source.read_text(encoding="latin-1")
-        )
+        paragraphs = archaeologist.program_units(corpse)
         parsed = archaeologist.validate_spec(_json.loads(spec.read_text()), paragraphs)
         system, task = exorcist.build_prompt(corpse, parsed)
         if role == "repair":
@@ -310,7 +308,7 @@ def prompt(
                 new=cx_raw["new"],
             )
             repair_task = render(
-                load_prompt("exorcist-repair").task,
+                load_prompt("exorcist-repair", corpse.language).task,
                 program=parsed.program,
                 counterexample=exorcist.describe_counterexample(cx),
                 previous=port.read_text().rstrip(),
@@ -338,7 +336,7 @@ def spec_check(
     from deadringer.corpse import load_corpse
 
     corpse = load_corpse(corpse_dir)
-    paragraphs = archaeologist.cobol_paragraphs(corpse.program_source.read_text(encoding="latin-1"))
+    paragraphs = archaeologist.program_units(corpse)
     try:
         parsed = archaeologist.validate_spec(
             archaeologist.extract_json(spec.read_text()), paragraphs

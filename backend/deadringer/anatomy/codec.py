@@ -12,13 +12,14 @@ data converted from mainframes.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable, Mapping
 from decimal import Decimal
 from typing import Literal
 
 from deadringer.anatomy.schema import AnatomyError, Field, Schema, Value
 
-Framing = Literal["line", "fixed"]
+Framing = Literal["line", "fixed", "jsonl"]
 
 _NEG_ASCII = {chr(ord("0") + d + 0x40): d for d in range(10)}  # p..y
 _POS_EBCDIC = {"{": 0, **{chr(ord("A") + d - 1): d for d in range(1, 10)}}
@@ -140,7 +141,10 @@ def decode_record(schema: Schema, raw: bytes, *, include_filler: bool = False) -
 def encode_file(
     schema: Schema, records: Iterable[Mapping[str, Value]], framing: Framing = "line"
 ) -> bytes:
-    """Encode records as a LINE SEQUENTIAL ('line') or record SEQUENTIAL ('fixed') file."""
+    """Encode records as a LINE SEQUENTIAL ('line') or record SEQUENTIAL ('fixed') file, or
+    as JSON lines ('jsonl', for corpses that are functions rather than record programs)."""
+    if framing == "jsonl":
+        return encode_jsonl(schema, records)
     chunks = [encode_record(schema, r) for r in records]
     if framing == "fixed":
         return b"".join(chunks)
@@ -175,7 +179,46 @@ def split_file(schema: Schema, data: bytes, framing: Framing = "line") -> list[b
 def decode_file(
     schema: Schema, data: bytes, framing: Framing = "line", *, include_filler: bool = False
 ) -> list[dict[str, Value]]:
+    if framing == "jsonl":
+        return decode_jsonl(schema, data)
     return [
         decode_record(schema, r, include_filler=include_filler)
         for r in split_file(schema, data, framing)
     ]
+
+
+# --- JSON lines --------------------------------------------------------------------------
+# One JSON object per line; every field value is a string, so both sides agree on the exact
+# text (no float or integer reinterpretation between Python 2 and Python 3).
+
+
+def encode_jsonl(schema: Schema, records: Iterable[Mapping[str, Value]]) -> bytes:
+    lines = []
+    for r in records:
+        missing = [f.name for f in schema.data_fields if f.name not in r]
+        if missing:
+            raise AnatomyError(f"{schema.name}: missing {', '.join(missing)}")
+        obj = {f.name: str(r[f.name]) for f in schema.data_fields}
+        lines.append(json.dumps(obj, ensure_ascii=True, sort_keys=True))
+    return "".join(line + "\n" for line in lines).encode("ascii")
+
+
+def decode_jsonl(schema: Schema, data: bytes) -> list[dict[str, Value]]:
+    out: list[dict[str, Value]] = []
+    for n, line in enumerate(data.decode("utf-8", errors="strict").splitlines()):
+        if not line.strip():
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise DecodeError(schema.name, line[:40].encode(), f"line {n + 1}: not JSON") from exc
+        if not isinstance(obj, dict):
+            raise DecodeError(schema.name, line[:40].encode(), f"line {n + 1}: not an object")
+        rec: dict[str, Value] = {}
+        for f in schema.data_fields:
+            if f.name not in obj:
+                raise DecodeError(schema.name, line[:40].encode(), f"line {n + 1}: no {f.name}")
+            value = obj[f.name]
+            rec[f.name] = value if isinstance(value, str) else json.dumps(value)
+        out.append(rec)
+    return out

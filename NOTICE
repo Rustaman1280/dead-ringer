@@ -8,3 +8,11 @@ corpses/carddemo/original/
   Copyright Amazon.com, Inc. or its affiliates. Licensed under the Apache License 2.0
   (see corpses/carddemo/LICENSE-CardDemo). The files are unmodified; adapters written for
   Dead Ringer are in corpses/carddemo/adapter/ and are described in ADAPTATION.md.
+
+corpses/fpformat/original/fpformat.py
+  From the Python 2.7.18 standard library. Copyright Python Software Foundation. Licensed
+  under the PSF License (see corpses/fpformat/LICENSE-PSF). Unmodified; the harness
+  corpses/fpformat/driver.py was written for Dead Ringer.
+
+docker/Dockerfile copies the Python 2.7.18 interpreter from the official python:2.7 image
+(PSF License).

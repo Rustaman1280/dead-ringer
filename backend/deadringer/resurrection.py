@@ -104,7 +104,8 @@ def resurrect(
 
         set_state("transcribing")
         legacy = corpse.legacy_crypt()
-        legacy.compile()  # surface compile problems before spending model calls
+        if hasattr(legacy, "compile"):
+            legacy.compile()  # surface compile problems before spending model calls
 
         set_state("exorcising", round=1)
         port_src = exorcist.exorcise(corpse, spec, llm)

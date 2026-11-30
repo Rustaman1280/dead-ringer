@@ -164,6 +164,48 @@ h3 {
   color: var(--ember);
 }
 
+/* --- corpse picker -------------------------------------------------------------------- */
+
+.corpse-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.corpse-tab {
+  display: grid;
+  gap: 0.15rem;
+  text-align: left;
+  padding: 0.75rem 1.1rem;
+  border-radius: 12px;
+  border: 1px solid var(--stone-edge);
+  background: var(--night-2);
+  color: var(--bone);
+  font: inherit;
+  cursor: pointer;
+}
+
+.corpse-tab--on {
+  border-color: var(--ectoplasm);
+  box-shadow: 0 0 0 1px var(--ectoplasm), 0 0 24px var(--ectoplasm-dim);
+}
+
+.corpse-tab:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.corpse-tab__lang {
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ectoplasm);
+}
+
+.corpse-tab__title {
+  font-weight: 600;
+}
+
 /* --- panels -------------------------------------------------------------------------- */
 
 .corpse,

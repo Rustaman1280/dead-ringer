@@ -28,7 +28,18 @@ Exhuming it surfaced real legacy behaviour a port must keep:
 - amounts silently lose high-order digits on overflow
 - the **last account is never rewritten** (a loop bug in the original)
 
-Two Python ports ship with the corpse. The reference port is proven equivalent. The "naive"
+## The second corpse: `fpformat`, the module Python 3 deleted
+
+The same engine resurrects Python 2 code. `fpformat` was part of the Python 2 standard library
+and was **deleted in Python 3.0**. It runs unchanged under a real Python 2.7.18 and faces the
+Witness through a small harness. The obvious replacement, `f"{x:.2f}"`, is wrong:
+`fpformat.fix(2.675, 2)` is `2.68` because fpformat rounds the decimal text, while Python 3
+rounds the binary float and gives `2.67`. Integers beyond 64 bits are Python 2 `long`s whose
+repr ends in `L`, and that `L` leaks into fix()'s output. The agents found all of this on their
+own and their port was a dead ringer in round 1. See
+[`corpses/fpformat/ADAPTATION.md`](corpses/fpformat/ADAPTATION.md).
+
+For CardDemo, three Python ports ship with the corpse. The reference port is proven equivalent. The "naive"
 port, the kind a quick translation produces, is rejected with a minimal counterexample.
 
 ## Quick start

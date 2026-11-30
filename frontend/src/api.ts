@@ -19,6 +19,7 @@ export type CorpseSummary = {
   language: string;
   summary: string;
   program: string;
+  origin: string;
   cases: number;
   outputs: { name: string; fields: string[] }[];
 };

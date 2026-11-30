@@ -34,6 +34,22 @@ def cobol_paragraphs(source_text: str) -> list[str]:
     return names
 
 
+# Top-level functions, and classes at any depth (old code defines classes inside try:).
+_PY_UNIT = re.compile(r"^(?:def\s+([A-Za-z_]\w*)|\s*class\s+([A-Za-z_]\w*))", re.MULTILINE)
+
+
+def python_units(source_text: str) -> list[str]:
+    """Top-level function and class names. A regex, not `ast`: Python 2 source does not parse
+    as Python 3."""
+    return [fn or cls for fn, cls in _PY_UNIT.findall(source_text)]
+
+
+def program_units(corpse: Corpse) -> list[str]:
+    """The names rules must cite: COBOL paragraphs, or Python functions and classes."""
+    text = corpse.program_source.read_text(encoding="latin-1")
+    return python_units(text) if corpse.language == "python2" else cobol_paragraphs(text)
+
+
 @dataclass(frozen=True)
 class Spec:
     data: dict
@@ -73,7 +89,7 @@ def validate_spec(data: dict, paragraphs: list[str]) -> Spec:
             problems.append(f"'{key}' must be a {kind.__name__}")
     data.setdefault("paragraphs", [])
     data.setdefault("quirks", [])
-    known = set(paragraphs)
+    known = {p.upper() for p in paragraphs}  # COBOL names are uppercase; compare without case
     seen: set[str] = set()
     for i, rule in enumerate(data.get("rules") or []):
         rid = rule.get("id") if isinstance(rule, dict) else None
@@ -112,7 +128,7 @@ def _file_table(corpse: Corpse) -> str:
 
 
 def build_prompt(corpse: Corpse) -> tuple[str, str]:
-    prompt = load_prompt("archaeologist")
+    prompt = load_prompt("archaeologist", corpse.language)
     source = corpse.program_source.read_text(encoding="latin-1")
     copybooks = "\n".join(
         f"`{p.name}`:\n```cobol\n{p.read_text(encoding='latin-1').rstrip()}\n```"
@@ -125,7 +141,7 @@ def build_prompt(corpse: Corpse) -> tuple[str, str]:
         title=corpse.title,
         adaptation=corpse.context or "(none)",
         files=_file_table(corpse),
-        paragraphs="\n".join(cobol_paragraphs(source)),
+        paragraphs="\n".join(program_units(corpse)),
         source=source.rstrip(),
         copybooks=copybooks or "(none)",
     )
@@ -135,7 +151,7 @@ def build_prompt(corpse: Corpse) -> tuple[str, str]:
 def excavate(corpse: Corpse, llm: LLMProvider, *, attempts: int = 2) -> Spec:
     """Ask the model for a spec; on an invalid answer, retry once with the problems listed."""
     system, task = build_prompt(corpse)
-    paragraphs = cobol_paragraphs(corpse.program_source.read_text(encoding="latin-1"))
+    paragraphs = program_units(corpse)
     prompt = task
     last: Exception | None = None
     for _ in range(attempts):

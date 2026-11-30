@@ -1,0 +1,35 @@
+name = "fpformat"
+title = "fpformat: the module Python 3 deleted"
+language = "python2"
+origin = "Python 2.7 standard library, removed in Python 3.0"
+summary = """`fpformat` formatted numbers for printing: fix(x, digits) gives fixed-point text and \
+sci(x, digits) scientific notation. It works on the decimal digits of the number's text, not on \
+binary floats. Deprecated in Python 2.6 and deleted in Python 3.0, it is still called by old \
+Python 2 code that has to be ported."""
+cases = 300
+
+[legacy]
+source = "original/fpformat.py"   # unchanged Python 2.7.18 standard library file
+driver = "driver.py"               # Dead Ringer harness, Python 2
+context = """
+- The module is unchanged Python 2.7.18 source, run by a real Python 2.7 interpreter.
+- A Python 2 harness (driver.py) reads one call per INPUT line and converts x before calling:
+  x_type "str" passes x as a Python 2 byte string; "int" passes int(x), which is a Python 2
+  long when the value does not fit in 64 bits; "float" passes float(x). digs is int(digs).
+- The harness writes {"result": <return value>, "error": ""} per call, or
+  {"result": "", "error": <exception class name>} if the call raises.
+"""
+
+[[inputs]]
+name = "INPUT"
+format = "jsonl"
+fields = [{ name = "fn" }, { name = "x_type" }, { name = "x" }, { name = "digs" }]
+max_records = 8
+
+[[outputs]]
+name = "OUTPUT"
+format = "jsonl"
+fields = [{ name = "result" }, { name = "error" }]
+
+[port]
+python = "port/agent.py"   # written by the Archaeologist + Exorcist (Kiro CLI), proven by the Witness

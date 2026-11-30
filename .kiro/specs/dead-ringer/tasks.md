@@ -28,7 +28,7 @@
   - _Requirements: 5.1, 5.2, 5.3_
 - [x] 11. Proof certificate
   - _Requirements: 5.4_
-- [ ] 12. Second corpse: Python 2 library
+- [x] 12. Second corpse: Python 2 library
   - _Requirements: 1.1, 2.1_
 - [ ] 13. (stretch) Rust target
 - [ ] 14. Deploy to AWS (public mode)

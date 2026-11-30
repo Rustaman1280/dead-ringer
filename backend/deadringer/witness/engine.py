@@ -289,6 +289,8 @@ def verify(
         budget = 60
         specs = {f.name: f for f in contract.inputs}
         for fname, records in list(best[0].items()):
+            if specs[fname].framing == "jsonl":
+                continue  # free-form calls: blanks would leave the generator's input domain
             schema = specs[fname].schema
             for i in range(len(records)):
                 for f in schema.data_fields:

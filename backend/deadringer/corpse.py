@@ -40,9 +40,10 @@ from pathlib import Path
 
 from hypothesis import strategies as st
 
-from deadringer.anatomy import Schema, parse_copybook
-from deadringer.crypt import CobolCrypt, CommandCrypt
+from deadringer.anatomy import Field, Schema, parse_copybook
+from deadringer.crypt import CobolCrypt, CommandCrypt, Crypt
 from deadringer.crypt.cobol import DEFAULT_CLOCK, IndexedFile, Key
+from deadringer.crypt.python2 import python2_crypt
 from deadringer.witness import Case, Contract, FileSpec
 
 
@@ -54,7 +55,7 @@ class CorpseError(ValueError):
 class FileDecl:
     name: str
     schema: Schema
-    copybook: Path
+    copybook: Path | None
     framing: str = "line"
     max_records: int = 6
     indexed: IndexedFile | None = None
@@ -84,6 +85,9 @@ class Corpse:
     program: Path | None = None
     # How the program is run here (adapters), given to the agents as context.
     context: str = ""
+    # Python 2 corpses: the harness that calls the legacy module (not part of the corpse).
+    driver: Path | None = None
+    origin: str = ""
 
     @property
     def program_source(self) -> Path:
@@ -96,7 +100,17 @@ class Corpse:
 
     # -- crypts ------------------------------------------------------------------------
 
-    def legacy_crypt(self, *, timeout_s: float = 10.0) -> CobolCrypt:
+    def legacy_crypt(self, *, timeout_s: float = 10.0) -> Crypt:
+        if self.language == "python2":
+            if self.driver is None:
+                raise CorpseError(f"{self.name}: python2 corpses need legacy.driver")
+            return python2_crypt(
+                self.source,
+                self.driver,
+                outputs=[f.name for f in self.outputs],
+                env=self.env,
+                timeout_s=timeout_s,
+            )
         return CobolCrypt(
             self.source,
             extra_sources=self.extra_sources,
@@ -159,7 +173,21 @@ def _key_fields(schema: Schema, key: Key) -> tuple[str, ...]:
     return names
 
 
+def _jsonl_decl(raw: dict) -> FileDecl:
+    names = [f["name"] for f in raw["fields"]]
+    fields = tuple(Field(name=n, kind="alnum", offset=0, length=0) for n in names)
+    return FileDecl(
+        name=raw["name"],
+        schema=Schema(name=raw.get("record", raw["name"]), fields=fields, length=0),
+        copybook=None,
+        framing="jsonl",
+        max_records=int(raw.get("max_records", 6)),
+    )
+
+
 def _file_decl(root: Path, raw: dict) -> FileDecl:
+    if raw.get("format") == "jsonl":
+        return _jsonl_decl(raw)
     try:
         copybook = root / raw["copybook"]
         schema = parse_copybook(copybook.read_text(encoding="latin-1"), record=raw.get("record"))
@@ -209,6 +237,8 @@ def load_corpse(root: Path) -> Corpse:
         notes=list(data.get("notes", [])),
         program=root / legacy["program"] if legacy.get("program") else None,
         context=legacy.get("context", "").strip(),
+        driver=root / legacy["driver"] if legacy.get("driver") else None,
+        origin=data.get("origin", ""),
     )
     strategy_file = root / "strategy.py"
     if strategy_file.exists():
