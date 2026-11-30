@@ -82,3 +82,22 @@ def test_generated_banks_are_mostly_valid_not_abends():
 
     run()
     assert statuses.count("ok") / len(statuses) > 0.7
+
+
+@requires_cobc
+def test_reference_port_is_a_dead_ringer():
+    from deadringer.witness import verify
+
+    v = verify(_CORPSE.legacy_crypt(), _CORPSE.port_crypt(), _CORPSE.contract(), cases=40, seed=3)
+    assert v.equivalent, v.counterexample
+    assert v.fields["TRANSACT.TRAN-AMT"].compared > 0
+
+
+@requires_cobc
+def test_naive_port_is_rejected_with_a_readable_counterexample():
+    from deadringer.witness import verify
+
+    naive = _CORPSE.port_crypt(CARDDEMO / "port" / "naive.py")
+    v = verify(_CORPSE.legacy_crypt(), naive, _CORPSE.contract(), cases=100, seed=0)
+    assert not v.equivalent
+    assert sum(len(r) for r in v.counterexample.inputs.values()) <= 4

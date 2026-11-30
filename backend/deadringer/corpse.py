@@ -102,7 +102,10 @@ class Corpse:
         if port is None:
             raise CorpseError(f"{self.name}: no port given")
         return python_port_crypt(
-            port, outputs=[f.name for f in self.outputs], env=self.env, timeout_s=timeout_s
+            port,
+            outputs=[f.name for f in self.outputs],
+            env={**self.env, "RINGER_CLOCK": self.clock},
+            timeout_s=timeout_s,
         )
 
     def contract(self) -> Contract:

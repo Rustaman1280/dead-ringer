@@ -21,7 +21,9 @@ def field_strategy(f: Field) -> st.SearchStrategy[Value]:
         return st.text(_ALNUM_ALPHABET, max_size=f.length).map(lambda s: s.ljust(f.length))
     hi = f.max_unscaled
     lo = -hi if f.signed else 0
-    edges = sorted({v for v in (0, 1, -1, hi, hi - 1, lo, lo + 1) if lo <= v <= hi})
+    # Ordered by magnitude: Hypothesis shrinks sampled_from toward the first element, so
+    # counterexamples shrink toward small, readable numbers rather than PIC extremes.
+    edges = sorted({v for v in (0, 1, -1, hi, hi - 1, lo, lo + 1) if lo <= v <= hi}, key=abs)
 
     # "Human" numbers with few significant digits (15.00, 0.1000, 250.50). Real data looks
     # like this, and these values land exactly on rounding ties far more often than uniform
