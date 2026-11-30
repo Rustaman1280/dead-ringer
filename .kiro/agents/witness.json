@@ -1,18 +1,86 @@
 {
   "name": "witness",
   "description": "Dead Ringer Witness worker: runs the differential property-based test (ringer verify) and reports the Verdict. Never edits code.",
-  "prompt": "file://../../prompts/crew/witness.md",
-  "tools": ["execute_bash", "fs_read", "glob", "@kirocrew-work/work_brief", "@kirocrew-work/work_report"],
-  "allowedTools": ["fs_read", "glob", "@kirocrew-work/work_brief", "@kirocrew-work/work_report"],
+  "prompt": "file://./prompts/witness.md",
+  "tools": [
+    "@kirocrew-work/work_brief",
+    "@kirocrew-work/work_report",
+    "glob",
+    "read",
+    "shell"
+  ],
+  "allowedTools": [
+    "fs_read",
+    "glob",
+    "@kirocrew-work/work_brief",
+    "@kirocrew-work/work_report"
+  ],
   "toolsSettings": {
     "execute_bash": {
-      "allowedCommands": ["cd backend && uv run ringer verify .*"],
-      "deniedCommands": ["rm .*", "git .*", "curl .*", "wget .*"],
+      "allowedCommands": [
+        "cd backend && uv run ringer verify .*"
+      ],
+      "deniedCommands": [
+        "rm .*",
+        "git .*",
+        "curl .*",
+        "wget .*"
+      ],
       "autoAllowReadonly": true
     }
   },
   "includeMcpJson": false,
   "mcpServers": {
-    "kirocrew-work": { "command": "kirocrew", "args": ["mcp-work"] }
+    "kirocrew-work": {
+      "command": "kirocrew",
+      "args": [
+        "mcp-work"
+      ]
+    }
+  },
+  "permissions": {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "cd backend && uv run ringer verify *"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "rm *",
+          "git *",
+          "curl *",
+          "wget *"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "kirocrew-work/work_brief",
+          "kirocrew-work/work_report"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ],
+    "policies": [
+      "read-only-shell"
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:2c5cb786dd3a45140f04e7c56e5bbcbf61383529514fb1323ab3efd3447991e9",
+    "source": "sha256:6481d3fd8f7f3e4537af6aa0fe522355b9c7d6f4a32442ea3494487a2c579dd5"
   }
 }

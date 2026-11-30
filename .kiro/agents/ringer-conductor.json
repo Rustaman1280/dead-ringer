@@ -1,8 +1,16 @@
 {
   "name": "ringer-conductor",
   "description": "Dead Ringer conductor: resurrects a corpse by dispatching archaeologist, exorcist and witness workers through the work ledger until the Witness proves the port equivalent.",
-  "prompt": "file://../../prompts/crew/conductor.md",
-  "tools": ["fs_read", "glob", "grep", "fs_write", "session", "@kirocrew-work", "@kirocrew-dashboard"],
+  "prompt": "file://./prompts/conductor.md",
+  "tools": [
+    "@kirocrew-dashboard",
+    "@kirocrew-work",
+    "glob",
+    "grep",
+    "read",
+    "session",
+    "write"
+  ],
   "allowedTools": [
     "fs_read",
     "glob",
@@ -13,10 +21,51 @@
     "@kirocrew-dashboard/session_status",
     "@kirocrew-dashboard/session_read_message"
   ],
-  "resources": ["file://.kiro/steering/product.md", "file://corpses/README.md"],
+  "resources": [
+    "file://.kiro/steering/product.md",
+    "file://corpses/README.md"
+  ],
   "includeMcpJson": false,
   "mcpServers": {
-    "kirocrew-work": { "command": "kirocrew", "args": ["mcp-work"] },
-    "kirocrew-dashboard": { "command": "kirocrew", "args": ["mcp-dashboard"] }
+    "kirocrew-work": {
+      "command": "kirocrew",
+      "args": [
+        "mcp-work"
+      ]
+    },
+    "kirocrew-dashboard": {
+      "command": "kirocrew",
+      "args": [
+        "mcp-dashboard"
+      ]
+    }
+  },
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "kirocrew-dashboard/session_read_message",
+          "kirocrew-dashboard/session_status",
+          "kirocrew-dashboard/work_dispatch",
+          "kirocrew-work/work_ledger_read",
+          "kirocrew-work/work_ledger_record"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:659af27ea73cc87dac76c0b51fdd6302ecb529e54fa8d7592b015401e8342569",
+    "source": "sha256:502ba1ba19d7a4a63da36bc10545349ab7055a507184a012c46d4b289af1f48d"
   }
 }

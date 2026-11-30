@@ -1,9 +1,23 @@
 {
   "name": "exorcist",
   "description": "Dead Ringer Exorcist worker: writes or repairs the Python 3 port from the spec and the Witness counterexample.",
-  "prompt": "file://../../prompts/crew/exorcist.md",
-  "tools": ["execute_bash", "fs_read", "fs_write", "glob", "grep", "@kirocrew-work/work_brief", "@kirocrew-work/work_report"],
-  "allowedTools": ["fs_read", "glob", "grep", "@kirocrew-work/work_brief", "@kirocrew-work/work_report"],
+  "prompt": "file://./prompts/exorcist.md",
+  "tools": [
+    "@kirocrew-work/work_brief",
+    "@kirocrew-work/work_report",
+    "glob",
+    "grep",
+    "read",
+    "shell",
+    "write"
+  ],
+  "allowedTools": [
+    "fs_read",
+    "glob",
+    "grep",
+    "@kirocrew-work/work_brief",
+    "@kirocrew-work/work_report"
+  ],
   "toolsSettings": {
     "execute_bash": {
       "allowedCommands": [
@@ -11,13 +25,79 @@
         "python3 -m py_compile crew-runs/.*",
         "mkdir -p crew-runs/.*"
       ],
-      "deniedCommands": ["rm .*", "git push.*", "curl .*", "wget .*"],
+      "deniedCommands": [
+        "rm .*",
+        "git push.*",
+        "curl .*",
+        "wget .*"
+      ],
       "autoAllowReadonly": true
     }
   },
-  "resources": ["file://.kiro/steering/cobol-semantics.md"],
+  "resources": [
+    "file://.kiro/steering/cobol-semantics.md"
+  ],
   "includeMcpJson": false,
   "mcpServers": {
-    "kirocrew-work": { "command": "kirocrew", "args": ["mcp-work"] }
+    "kirocrew-work": {
+      "command": "kirocrew",
+      "args": [
+        "mcp-work"
+      ]
+    }
+  },
+  "permissions": {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "cd backend && uv run ringer prompt *",
+          "cd backend && uv run ringer anatomy *"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "python3 -m py_compile crew-runs/*",
+          "mkdir -p crew-runs/*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "rm *",
+          "git push*",
+          "curl *",
+          "wget *"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "kirocrew-work/work_brief",
+          "kirocrew-work/work_report"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ],
+    "policies": [
+      "read-only-shell"
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:7317a30359a0bc91f0db9d4f195a8526234e9eea2a8ce60cb457b54d65f62eab",
+    "source": "sha256:1990cc14e4b748535886c57faa5893489beb65f0ce6120ff56c6f64ff473e2f4"
   }
 }

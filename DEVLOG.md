@@ -117,3 +117,18 @@ Newest entries at the bottom.
   prompt path loads (tested with a copy of the witness agent). Standalone `kiro-cli --agent
   witness` hangs because the `kirocrew mcp-work` server expects a Crew session; inside Crew
   this is expected to work (not yet run).
+
+## 2026-11-30 · Crew run fix: agent prompts inside the agent directory
+
+- **Problem:** Kiro Crew (KAS backend) refused `ringer-conductor`: a project agent's relative
+  prompt `../../prompts/crew/conductor.md` "escapes the agent directory". Plain kiro-cli had
+  accepted it, so the earlier test did not catch it.
+- **Fix:** moved the Crew worker instructions to `.kiro/agents/prompts/` and pointed the specs
+  at `file://./prompts/<role>.md`. The shared model prompts stay in `prompts/`, reached through
+  `ringer prompt <role>`.
+- **Migration:** Kiro migrated the four agent files to its v3 format on first load
+  (`permissions.rules` replaced the regex `allowedCommands`, plus a `kiroUpgrade` stamp). The
+  regex allow-lists for `ringer` commands were dropped in that migration, so they were re-added
+  as `shell` allow rules (`cd backend && uv run ringer verify *` etc.). `kiro-cli agent
+  validate` passes; `kirocrew agent validate` only flags the `kiroUpgrade` field that Kiro
+  itself wrote.
