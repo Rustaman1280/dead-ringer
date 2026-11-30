@@ -167,7 +167,7 @@ Newest entries at the bottom.
   (`host_memory_critical`), so the Crew run stalled after the archaeologist.
 - **Public demo:** Debian 13 VM (4 vCPU, 8 GB). `docker compose up` in public mode, container
   set to restart automatically, published with `instabox-port publish 8000`:
-  https://8000-agrcyge6hba4ohrdhajqtlqq4q.instabox.tech . Verified from outside: health, UI,
+  https://deadringer.rus.my.id . Verified from outside: health, UI,
   a witness job and its SSE stream through the proxy. A 150-case witness takes 14 s (30 s on the
   laptop).
 - **Crew on the VM:** official Kiro Crew 0.13.1 wheel from the GitHub release (sha256 matched

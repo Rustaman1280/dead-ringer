@@ -26,5 +26,5 @@ in the repo. The same steering file that guided Kiro while I built the project i
 agents that write the ports. Kiro worked through half the task list overnight on Autopilot, and
 I reviewed each task in the morning.
 
-Live demo: https://8000-agrcyge6hba4ohrdhajqtlqq4q.instabox.tech
+Live demo: https://deadringer.rus.my.id
 Code: https://github.com/Rustaman1280/dead-ringer

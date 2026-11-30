@@ -11,7 +11,7 @@ the modern port on thousands of generated inputs and compares every output field
 port is a *dead ringer* for the dead code, with a certificate anyone can reproduce, or you get
 the smallest input where they disagree.
 
-Live demo: https://8000-agrcyge6hba4ohrdhajqtlqq4q.instabox.tech
+Live demo: https://deadringer.rus.my.id
 Code: https://github.com/Rustaman1280/dead-ringer
 
 ## Two corpses, one engine

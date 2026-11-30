@@ -40,7 +40,7 @@ Kirim paling lambat Jumat sore WIB supaya ada cadangan waktu.
 ### Hari ini atau besok
 - [ ] **Instabox:** pastikan sandbox tidak auto-stop atau auto-suspend. URL demo hanya hidup
       selama sandbox menyala, dan juri menilai setelah 4 Desember.
-- [ ] Buka https://8000-agrcyge6hba4ohrdhajqtlqq4q.instabox.tech dan coba kedua corpse.
+- [ ] Buka https://deadringer.rus.my.id dan coba kedua corpse.
 - [ ] **Rekaman Kiro Crew:** jalankan lagi `ringer-conductor` di instabox (localhost:5477)
       sambil merekam layar Board. Bahan ini untuk adegan 8 di video.
 - [ ] Baca `devpost.md`. Kalau ada yang tidak kamu pahami atau tidak setuju, tanyakan ke Kiro.

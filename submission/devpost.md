@@ -7,7 +7,7 @@ Copy each section into the matching Devpost field.
 - **Category:** Resurrection
 - **Bonus prizes to tick:** Best Student Project (Resurrection), Best Kiro Crew App, Best Demo
   (automatic), Bonus Blog Prize, Social Blitz Prize
-- **Try it:** https://8000-agrcyge6hba4ohrdhajqtlqq4q.instabox.tech (no login)
+- **Try it:** https://deadringer.rus.my.id (no login)
 - **Code:** https://github.com/Rustaman1280/dead-ringer (MIT)
 - **Kiro Crew app repo:** https://github.com/Rustaman1280/dead-ringer (agents in `.kiro/agents/`)
 - **Built with:** kiro, kiro-cli, kiro-crew, python, fastapi, hypothesis, gnucobol, cobol,
