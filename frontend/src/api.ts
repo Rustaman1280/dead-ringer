@@ -30,6 +30,7 @@ export type CorpseDetail = CorpseSummary & {
   output_layouts: Layout[];
   ports: Port[];
   notes: string;
+  spec: string;
   has_recording: boolean;
   public: boolean;
 };

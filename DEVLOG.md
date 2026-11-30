@@ -97,3 +97,23 @@ Newest entries at the bottom.
   whether the port is still a dead ringer.
 - **Not yet verified:** a live Crew run needs `kiro-cli login`; the relative `file://` prompt
   paths are unconfirmed until then.
+
+## 2026-11-30 · First real agent resurrection (Kiro CLI as the model)
+
+- **Kiro features:** Kiro CLI headless (`kiro-cli chat --no-interactive --trust-tools=`) as the
+  LLM provider for the Archaeologist and Exorcist; the `cobol-semantics` steering doc inside the
+  Exorcist prompt.
+- **Result:** `ringer resurrect corpses/carddemo --llm kiro-cli` reached **risen in round 1**
+  (253 s, 2 model calls). The agent port then held on 300 more cases for each of seeds 1 and 2.
+- **The Archaeologist found the legacy quirks from the COBOL alone** (its context lists only
+  the adapters, not our findings): the never-updated last account, truncation instead of
+  rounding, silent high-order overflow, the global 6-digit transaction suffix, the stub fees
+  paragraph. Spec in `corpses/carddemo/excavated/`.
+- **Public demo:** the two answers are recorded in `corpses/carddemo/llm-cache/` and replay
+  with no model ("Replay the agent resurrection" button). The agent port is now the default
+  port (`port/agent.py`, byte-identical to the model output). Note: editing the prompts or the
+  steering doc changes the cache keys, so the recording must be redone after such edits.
+- **Checked:** project agents are listed by `kiro-cli agent list`; the relative `file://`
+  prompt path loads (tested with a copy of the witness agent). Standalone `kiro-cli --agent
+  witness` hangs because the `kirocrew mcp-work` server expects a Crew session; inside Crew
+  this is expected to work (not yet run).

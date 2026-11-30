@@ -13,9 +13,12 @@ const RITUAL: { state: JobState; label: string; kinds: ("witness" | "resurrect")
 ];
 
 const PORT_LABEL: Record<string, string> = {
-  cbact04c: "Reference port (written spec-first with Kiro)",
-  naive: "Naive port (a quick LLM translation)",
+  agent: "Agent port (Archaeologist + Exorcist, via Kiro CLI)",
+  cbact04c: "Hand port (written spec-first with Kiro)",
+  naive: "Naive port (a quick translation)",
 };
+const PORT_ORDER = ["agent", "cbact04c", "naive"];
+const rank = (name: string) => (PORT_ORDER.includes(name) ? PORT_ORDER.indexOf(name) : PORT_ORDER.length);
 
 type Run = {
   job: Job;
@@ -166,7 +169,9 @@ export default function App() {
         <fieldset disabled={running}>
           <legend>Which port should face the Witness?</legend>
           <div className="ports">
-            {corpse.ports.map((p) => (
+            {[...corpse.ports]
+              .sort((a, b) => rank(a.name) - rank(b.name))
+              .map((p) => (
               <label key={p.name} className={`port-choice ${port === p.name ? "port-choice--on" : ""}`}>
                 <input type="radio" name="port" value={p.name} checked={port === p.name} onChange={() => setPort(p.name)} />
                 <span className="port-choice__name">{PORT_LABEL[p.name] ?? p.name}</span>
@@ -235,6 +240,20 @@ export default function App() {
       <Graveyard stones={stones} casesRun={run?.casesRun ?? 0} />
 
       <SideBySide cobol={corpse.source} port={portSource} portLabel={PORT_LABEL[port] ?? "Python 3 port"} />
+
+      {corpse.spec && (
+        <section className="notes" aria-labelledby="spec-title">
+          <h2 id="spec-title">The Archaeologist's spec</h2>
+          <p className="muted">
+            Written by the Archaeologist agent from the COBOL alone, in Kiro spec format. Every rule cites the paragraph it
+            came from. It found the truncation and the never-updated last account on its own.
+          </p>
+          <details>
+            <summary>Read the excavated requirements</summary>
+            <Markdown text={corpse.spec.replace(/^# .*\n/, "")} headingOffset={1} />
+          </details>
+        </section>
+      )}
 
       {corpse.notes && (
         <section className="notes" aria-labelledby="notes-title">

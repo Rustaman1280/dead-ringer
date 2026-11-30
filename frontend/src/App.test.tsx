@@ -99,6 +99,7 @@ it("app loads the corpse and offers both ports", async () => {
       { name: "naive", default: false, summary: "Naive.", source: "print(2)\n" },
     ],
     notes: "# T\n\n## Data\n\n- one `two`\n",
+    spec: "",
     has_recording: false,
     public: true,
   };
