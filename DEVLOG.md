@@ -150,3 +150,13 @@ Newest entries at the bottom.
   truth in the repo) to user-level `~/.kiro/agents/`, with an absolute prompt path and the
   absolute `kirocrew` path. Installing is an explicit, reversible user action (`--remove`).
   `kirocrew agent validate ~/.kiro/agents`: 0 problems.
+
+- **First real Crew progress:** with the user-level agents, `ringer-conductor` opened the work
+  ledger and dispatched the `archaeologist` (item `it_2951dde9`, accepted). The worker wrote
+  `crew-runs/carddemo/spec.json` (10 rules, 9 quirks); `ringer spec-check` confirms it is valid.
+  It flagged that it could not run `spec-check` itself: shell approvals timed out after 600 s
+  while nobody was at the dashboard (plus a network outage in between).
+- **Fourth problem:** Crew logged "refusing its whole `permissions` block -- it references named
+  policy bundles". Kiro's own v3 migration had added `"policies": ["read-only-shell"]`, and
+  Crew cannot see those rules, so it dropped every allow rule and each `ringer` command asked
+  for approval. Removed `policies` from the worker specs and reinstalled.

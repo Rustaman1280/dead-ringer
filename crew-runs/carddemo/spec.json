@@ -1,0 +1,164 @@
+{
+  "program": "CBACT04C",
+  "summary": "Batch interest calculator (job INTCALC). It reads the transaction-category balance file in key order. For each row it finds the interest rate of the account's disclosure group, writes one monthly-interest transaction, and sums the interest per account. When the next account starts, it adds the sum to the previous account's balance, zeroes that account's cycle credit and debit, and rewrites it.",
+  "files": [
+    {"name": "TCATBALF", "role": "input", "description": "Indexed file, read sequentially in key order. Key is account id 9(11) + type code X(2) + category code 9(4) (17 bytes). Record 50 bytes: key, TRAN-CAT-BAL S9(9)V99, 22 bytes filler."},
+    {"name": "XREFFILE", "role": "input", "description": "Indexed card cross-reference. Primary key card number X(16). Alternate key account id 9(11) at offset 25, no duplicates. Read by alternate key. Record 50 bytes: card X(16), customer 9(9), account 9(11), filler X(14)."},
+    {"name": "DISCGRP", "role": "input", "description": "Indexed disclosure-group file. Key is group id X(10) + type code X(2) + category code 9(4) (16 bytes). Then DIS-INT-RATE S9(4)V99 (annual percent) and 28 bytes filler. Record 50 bytes."},
+    {"name": "ACCTFILE", "role": "input-output", "description": "Indexed account master, key account id 9(11). Record 300 bytes (see CVACT01Y). Read at random by account id and rewritten in place with a new ACCT-CURR-BAL and zeroed cycle credit and debit."},
+    {"name": "TRANSACT", "role": "output", "description": "Sequential output, opened OUTPUT (so it exists and may be empty). One 350-byte TRAN-RECORD (CVTRA05Y) per interest charge, in the order written."}
+  ],
+  "paragraphs": [
+    {"name": "0000-TCATBALF-OPEN", "purpose": "Open the category balance file for input. Abend on any status other than 00."},
+    {"name": "0100-XREFFILE-OPEN", "purpose": "Open the card cross-reference file for input. Abend if status is not 00."},
+    {"name": "0200-DISCGRP-OPEN", "purpose": "Open the disclosure group file for input. Abend if status is not 00."},
+    {"name": "0300-ACCTFILE-OPEN", "purpose": "Open the account file for input-output. Abend if status is not 00."},
+    {"name": "0400-TRANFILE-OPEN", "purpose": "Open the transaction file for output. Abend if status is not 00."},
+    {"name": "1000-TCATBALF-GET-NEXT", "purpose": "Read the next balance row. Status 10 sets end-of-file. Any other non-00 status abends."},
+    {"name": "1050-UPDATE-ACCOUNT", "purpose": "Add the accumulated interest to the account balance, zero cycle credit and debit, and rewrite the account record."},
+    {"name": "1100-GET-ACCT-DATA", "purpose": "Random read of the account by id. Abend if not found or any non-00 status."},
+    {"name": "1110-GET-XREF-DATA", "purpose": "Read the cross-reference record by alternate key account id. Abend if not found."},
+    {"name": "1200-GET-INTEREST-RATE", "purpose": "Read the disclosure group record for (account group, type, category). If absent (status 23) retry with group DEFAULT."},
+    {"name": "1200-A-GET-DEFAULT-INT-RATE", "purpose": "Read the DEFAULT-group record. Abend if it is not found."},
+    {"name": "1300-COMPUTE-INTEREST", "purpose": "Compute monthly interest, add it to the account's running total, and write the transaction."},
+    {"name": "1300-B-WRITE-TX", "purpose": "Build and write one interest transaction record."},
+    {"name": "1400-COMPUTE-FEES", "purpose": "Empty placeholder. No fees are ever computed."},
+    {"name": "9000-TCATBALF-CLOSE", "purpose": "Close the category balance file."},
+    {"name": "9100-XREFFILE-CLOSE", "purpose": "Close the cross-reference file."},
+    {"name": "9200-DISCGRP-CLOSE", "purpose": "Close the disclosure group file."},
+    {"name": "9300-ACCTFILE-CLOSE", "purpose": "Close the account file."},
+    {"name": "9400-TRANFILE-CLOSE", "purpose": "Close the transaction file."},
+    {"name": "Z-GET-DB2-FORMAT-TIMESTAMP", "purpose": "Format FUNCTION CURRENT-DATE as a 26-character DB2 timestamp."},
+    {"name": "9999-ABEND-PROGRAM", "purpose": "Set abend code 999 and call CEE3ABD, which ends the run with a non-zero exit status."},
+    {"name": "9910-DISPLAY-IO-STATUS", "purpose": "Display the file status before an abend."}
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Process balance rows in file order",
+      "when": "The run starts and all five files open with status 00.",
+      "shall": "Read TCATBALF sequentially in ascending key order (account id, type code, category code) until end of file. Handle every row with the steps below. An empty TCATBALF produces no transactions and no account updates.",
+      "source": ["1000-TCATBALF-GET-NEXT", "0000-TCATBALF-OPEN"],
+      "edge_cases": ["Empty TCATBALF: TRANSACT is created empty, ACCTFILE is unchanged, exit status 0.", "Any non-00, non-10 read status abends."]
+    },
+    {
+      "id": "R2",
+      "title": "Account break: load account and card",
+      "when": "A row's account id differs from the previous row's account id (the first row always counts as a break).",
+      "shall": "Set the running interest total WS-TOTAL-INT to 0. Read the account record by account id (random read). Read the XREF record by its alternate key, the account id, and keep XREF-CARD-NUM. Both reads happen only at a break, not for every row.",
+      "source": ["1100-GET-ACCT-DATA", "1110-GET-XREF-DATA"],
+      "edge_cases": ["Account missing from ACCTFILE: abend.", "No XREF row for the account: abend.", "The first row never triggers an account update."]
+    },
+    {
+      "id": "R3",
+      "title": "Update the previous account at a break",
+      "when": "A row starts a new account and it is not the first row.",
+      "shall": "Before loading the new account, add WS-TOTAL-INT to ACCT-CURR-BAL of the previous account, set ACCT-CURR-CYC-CREDIT and ACCT-CURR-CYC-DEBIT to 0, and rewrite the previous account record in ACCTFILE. All other account fields are written back unchanged. The rewrite happens even if the previous account earned no interest, so its cycle fields are zeroed anyway.",
+      "source": ["1050-UPDATE-ACCOUNT"],
+      "edge_cases": ["Account whose rows all have rate 0: balance unchanged, cycle credit and debit still zeroed.", "ACCT-CURR-BAL is S9(10)V99. An addition that overflows 10 integer digits drops the high-order digits (no ON SIZE ERROR).", "Negative total interest reduces the balance."]
+    },
+    {
+      "id": "R4",
+      "title": "Find the interest rate",
+      "when": "For every balance row, after R2 and R3.",
+      "shall": "Read DISCGRP with key (ACCT-GROUP-ID of the current account, TRANCAT-TYPE-CD, TRANCAT-CD). If the record exists, use its DIS-INT-RATE. If the key is not found (status 23), print two messages, read again with the same type and category but group id 'DEFAULT', and use that rate.",
+      "source": ["1200-GET-INTEREST-RATE", "1200-A-GET-DEFAULT-INT-RATE"],
+      "edge_cases": ["Group id compare is exact on 10 characters, space padded.", "DEFAULT record also missing: abend.", "Any status other than 00 or 23 on the first read: abend."]
+    },
+    {
+      "id": "R5",
+      "title": "Skip zero rates",
+      "when": "After R4.",
+      "shall": "If DIS-INT-RATE equals 0, do nothing for this row: no transaction, no change to the running total, no TRAN-ID number used. Otherwise run R6 and then the (empty) fee paragraph.",
+      "source": ["1400-COMPUTE-FEES", "1300-COMPUTE-INTEREST"],
+      "edge_cases": ["A negative rate is not zero, so it produces a transaction with negative amount."]
+    },
+    {
+      "id": "R6",
+      "title": "Monthly interest amount",
+      "when": "The rate is not 0.",
+      "shall": "WS-MONTHLY-INT = (TRAN-CAT-BAL * DIS-INT-RATE) / 1200, stored into S9(9)V99. The rate is an annual percent, so /1200 gives a monthly fraction. The intermediate result is exact. It is cut (truncated toward zero, not rounded) to 2 decimals when stored. High-order digits beyond 9 integer digits are dropped. Then ADD WS-MONTHLY-INT TO WS-TOTAL-INT (S9(9)V99, same overflow behaviour).",
+      "source": ["1300-COMPUTE-INTEREST"],
+      "edge_cases": ["Balance 1000.00 * rate 17.25 / 1200 = 14.375 becomes 14.37.", "Negative balance 23.7375 magnitude: result goes toward zero, for example -23.7375 becomes -23.73.", "Balance 999999999.99 with rate 9999.99 overflows 9 integer digits: leading digits are lost.", "Balance 0.00 with non-zero rate: writes a transaction with amount 0.00."]
+    },
+    {
+      "id": "R7",
+      "title": "Write one interest transaction",
+      "when": "Each time R6 runs.",
+      "shall": "Add 1 to the counter WS-TRANID-SUFFIX (9(6), starts at 0, never reset). Write one 350-byte TRANSACT record: TRAN-ID = PARM-DATE (10 chars) followed by the 6-digit counter (16 chars). TRAN-TYPE-CD '01'. TRAN-CAT-CD 0005. TRAN-SOURCE 'System' padded to 10. TRAN-DESC = 'Int. for a/c ' + ACCT-ID (11 digits), padded with spaces to 100. TRAN-AMT = WS-MONTHLY-INT. TRAN-MERCHANT-ID 0. Merchant name, city and zip are spaces. TRAN-CARD-NUM = XREF-CARD-NUM of the account. TRAN-ORIG-TS and TRAN-PROC-TS are both the timestamp from R8. The 20-byte filler is spaces.",
+      "source": ["1300-B-WRITE-TX"],
+      "edge_cases": ["The counter counts transactions across all accounts, so ids run 000001, 000002, ... over the whole file.", "After 999999 transactions the 6-digit counter overflows and loses its high digit.", "Type and category on the transaction are fixed ('01', 0005), not those of the balance row.", "PARM-DATE is not validated. It is the 10 characters given, space padded or cut to 10."]
+    },
+    {
+      "id": "R8",
+      "title": "Timestamp format",
+      "when": "Building each transaction.",
+      "shall": "Take FUNCTION CURRENT-DATE (YYYYMMDDHHMMSShh...) and format it as YYYY-MM-DD-HH.MM.SS.hh0000 (26 characters): the hundredths go in two digits and '0000' follows. Under test the clock is fixed, so every record carries the same value.",
+      "source": ["Z-GET-DB2-FORMAT-TIMESTAMP"],
+      "edge_cases": ["Clock 2026103112000000+0000 gives 2026-10-31-12.00.00.000000."]
+    },
+    {
+      "id": "R9",
+      "title": "Abend on any file error",
+      "when": "Any open, read, rewrite, write or close returns a status the program does not accept, or a required record is missing (R2, R4).",
+      "shall": "Display an error message and the file status, then call CEE3ABD with code 999. The run ends with a non-zero exit status. Work already done stays: transactions already written and accounts already rewritten are kept, and the abended step has no further effect.",
+      "source": ["9999-ABEND-PROGRAM", "9910-DISPLAY-IO-STATUS"],
+      "edge_cases": ["Output files after an abend hold only what was done before it.", "The account being accumulated when the abend happens is not rewritten."]
+    },
+    {
+      "id": "R10",
+      "title": "Console messages",
+      "when": "During the run.",
+      "shall": "The program DISPLAYs start and end messages, every balance row read, and error text. These go to standard output and are not part of the data outputs (TRANSACT, ACCTFILE).",
+      "source": ["1000-TCATBALF-GET-NEXT"],
+      "edge_cases": ["Exit status and the two data files are what must match."]
+    }
+  ],
+  "quirks": [
+    {
+      "title": "The last account is never updated",
+      "detail": "1050-UPDATE-ACCOUNT runs only when a new account starts. When the last row is read and end of file is reached, the loop ends. The ELSE branch that would call 1050-UPDATE-ACCOUNT is never reached, because the loop condition END-OF-FILE = 'Y' stops first. So the last account in TCATBALF keeps its old balance and cycle totals, even though its interest transactions were written. A single-account run updates nothing.",
+      "source": ["1050-UPDATE-ACCOUNT", "1000-TCATBALF-GET-NEXT"]
+    },
+    {
+      "title": "Interest is truncated, not rounded",
+      "detail": "COMPUTE has no ROUNDED. 23.7375 becomes 23.73. A port that rounds is wrong on most inputs. Use Decimal and ROUND_DOWN at the store.",
+      "source": ["1300-COMPUTE-INTEREST"]
+    },
+    {
+      "title": "Silent loss of high-order digits",
+      "detail": "WS-MONTHLY-INT and WS-TOTAL-INT hold 9 integer digits, and there is no ON SIZE ERROR. A large balance times a large rate silently keeps only the low 9 integer digits, with the sign. The same holds for ACCT-CURR-BAL (10 digits) and the 6-digit transaction counter.",
+      "source": ["1300-COMPUTE-INTEREST", "1050-UPDATE-ACCOUNT", "1300-B-WRITE-TX"]
+    },
+    {
+      "title": "DEFAULT group fallback",
+      "detail": "A missing group/type/category record is not an error. The program retries with group 'DEFAULT' and the same type and category. If that is missing too, it abends.",
+      "source": ["1200-GET-INTEREST-RATE", "1200-A-GET-DEFAULT-INT-RATE"]
+    },
+    {
+      "title": "Fees are not implemented",
+      "detail": "1400-COMPUTE-FEES only contains EXIT. It has no effect on any output.",
+      "source": ["1400-COMPUTE-FEES"]
+    },
+    {
+      "title": "Transaction type and category are hard-coded",
+      "detail": "Every interest transaction has type '01' and category 0005, whatever the balance row's type and category were. The transaction id counter is global to the run, not per account.",
+      "source": ["1300-B-WRITE-TX"]
+    },
+    {
+      "title": "Accounts without balance rows are untouched",
+      "detail": "Only accounts that appear in TCATBALF are read or rewritten. Every other ACCTFILE record is carried through unchanged.",
+      "source": ["1100-GET-ACCT-DATA", "1050-UPDATE-ACCOUNT"]
+    },
+    {
+      "title": "Zero-rate accounts are still reset",
+      "detail": "An account with only zero-rate rows gets no transaction, but at its account break its cycle credit and debit are still set to 0 and the record is rewritten (unless it is the last account, see the first quirk).",
+      "source": ["1050-UPDATE-ACCOUNT"]
+    },
+    {
+      "title": "Abend leaves partial output",
+      "detail": "On abend nothing is rolled back. Accounts rewritten and transactions written before the failure stay in the output files.",
+      "source": ["9999-ABEND-PROGRAM"]
+    }
+  ]
+}
