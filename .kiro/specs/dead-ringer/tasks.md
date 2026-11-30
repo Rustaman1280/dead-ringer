@@ -31,6 +31,6 @@
 - [x] 12. Second corpse: Python 2 library
   - _Requirements: 1.1, 2.1_
 - [ ] 13. (stretch) Rust target
-- [ ] 14. Deploy to AWS (public mode)
+- [x] 14. Deploy to AWS (public mode)
   - _Requirements: 6.1, 6.2, 6.3_
-- [ ] 15. Submission materials
+- [x] 15. Submission materials

@@ -215,3 +215,13 @@ Newest entries at the bottom.
   privileges requested" for the host-network build), so the public site kept the old UI. The
   plain `docker compose build --progress=plain` works; the redeploy was verified by checking the
   served JS bundle. Both corpses and the fpformat replay run on the public URL.
+
+## 2026-11-30 · Task 15: submission materials
+
+- **Built:** `submission/` with the Devpost description and per-feature "How Kiro was used"
+  write-up (`devpost.md`), a scene-by-scene video script under 3 minutes (`video-script.md`), a
+  blog draft that states it was written for Kiroween 2026 (`blog-post.md`), the social post
+  starting with `#KiroweenHackathon26` (`social-post.md`), and an Indonesian guide and checklist
+  for the human (`PANDUAN-ID.md`).
+- **Source:** every number and claim is taken from this DEVLOG. Kiro Powers were not used, and
+  the write-up says so.
