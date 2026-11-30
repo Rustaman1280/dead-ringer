@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Witness after agent edits a port",
+      "trigger": "PostToolUse",
+      "description": "When a Kiro agent writes or edits a port file, run the quick Witness check so the agent sees immediately whether the port still matches the COBOL.",
+      "matcher": "fs_write|str_replace|fs_append",
+      "action": {
+        "type": "command",
+        "command": "python3 scripts/verify-on-save.py",
+        "timeout": 300
+      }
+    }
+  ]
+}

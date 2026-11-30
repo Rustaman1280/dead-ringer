@@ -20,7 +20,7 @@
   - _Requirements: 4.1, 6.2_
 - [x] 7. Exorcist and resurrection loop
   - _Requirements: 4.2, 4.3_
-- [ ] 8. Kiro Crew app (conductor + workers, `--json` CLI contract, verify-on-save hook)
+- [x] 8. Kiro Crew app (conductor + workers, `--json` CLI contract, verify-on-save hook)
   - _Requirements: 4.4_
 - [x] 9. API, job runner, SSE
   - _Requirements: 5.1, 6.1, 6.2_

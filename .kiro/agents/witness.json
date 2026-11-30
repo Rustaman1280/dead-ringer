@@ -1,0 +1,18 @@
+{
+  "name": "witness",
+  "description": "Dead Ringer Witness worker: runs the differential property-based test (ringer verify) and reports the Verdict. Never edits code.",
+  "prompt": "file://../../prompts/crew/witness.md",
+  "tools": ["execute_bash", "fs_read", "glob", "@kirocrew-work/work_brief", "@kirocrew-work/work_report"],
+  "allowedTools": ["fs_read", "glob", "@kirocrew-work/work_brief", "@kirocrew-work/work_report"],
+  "toolsSettings": {
+    "execute_bash": {
+      "allowedCommands": ["cd backend && uv run ringer verify .*"],
+      "deniedCommands": ["rm .*", "git .*", "curl .*", "wget .*"],
+      "autoAllowReadonly": true
+    }
+  },
+  "includeMcpJson": false,
+  "mcpServers": {
+    "kirocrew-work": { "command": "kirocrew", "args": ["mcp-work"] }
+  }
+}

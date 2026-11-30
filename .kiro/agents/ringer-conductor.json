@@ -1,0 +1,22 @@
+{
+  "name": "ringer-conductor",
+  "description": "Dead Ringer conductor: resurrects a corpse by dispatching archaeologist, exorcist and witness workers through the work ledger until the Witness proves the port equivalent.",
+  "prompt": "file://../../prompts/crew/conductor.md",
+  "tools": ["fs_read", "glob", "grep", "fs_write", "session", "@kirocrew-work", "@kirocrew-dashboard"],
+  "allowedTools": [
+    "fs_read",
+    "glob",
+    "grep",
+    "@kirocrew-work/work_ledger_record",
+    "@kirocrew-work/work_ledger_read",
+    "@kirocrew-dashboard/work_dispatch",
+    "@kirocrew-dashboard/session_status",
+    "@kirocrew-dashboard/session_read_message"
+  ],
+  "resources": ["file://.kiro/steering/product.md", "file://corpses/README.md"],
+  "includeMcpJson": false,
+  "mcpServers": {
+    "kirocrew-work": { "command": "kirocrew", "args": ["mcp-work"] },
+    "kirocrew-dashboard": { "command": "kirocrew", "args": ["mcp-dashboard"] }
+  }
+}

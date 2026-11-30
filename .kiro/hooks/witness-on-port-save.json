@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Witness on port save",
+      "trigger": "PostFileSave",
+      "description": "Runs a quick 40-case Witness check whenever a port file is saved and reports whether it is still a dead ringer.",
+      "matcher": "(corpses/[^/]+/port/[^/]+\\.py|crew-runs/[^/]+/round-\\d+/port\\.py)$",
+      "action": {
+        "type": "command",
+        "command": "python3 scripts/verify-on-save.py",
+        "timeout": 300
+      }
+    }
+  ]
+}

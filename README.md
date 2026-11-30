@@ -63,6 +63,29 @@ by the public demo so it never calls a model).
 Without Docker you need GnuCOBOL 3.2: `sudo apt-get install gnucobol3`, or without root
 `scripts/install-gnucobol-user.sh`.
 
+## Run it as a Kiro Crew app
+
+The same resurrection can run as a crew of Kiro agents (in [`.kiro/agents/`](.kiro/agents)):
+
+| Agent | Role |
+|---|---|
+| `ringer-conductor` | Opens the work ledger, dispatches one worker per step, reads their reports, runs up to 4 repair rounds |
+| `archaeologist` | Follows `ringer prompt archaeologist` (the exact backend prompt), writes `spec.json`, validates it with `ringer spec-check` |
+| `exorcist` | Follows `ringer prompt exorcist` / `ringer prompt repair`, writes the port |
+| `witness` | Runs `ringer verify --json` and reports the Verdict as structured artifacts; cannot edit code |
+
+Each worker's shell is allow-listed to the `ringer` commands it needs. Outputs land in
+`crew-runs/<corpse>/` (spec, one folder per round with port and verdict, summary).
+
+1. Install [Kiro Crew](https://kiro.dev) and log in to Kiro CLI (`kiro-cli login`).
+2. Check the specs: `kirocrew agent validate .kiro/agents`
+3. In the Crew dashboard, open a chat in this repository with agent **`ringer-conductor`** and
+   send: `Resurrect corpses/carddemo`. Watch the items move on the Board.
+
+Two hooks keep the Witness in the loop while you (or an agent) edit a port:
+`witness-on-port-save` and `witness-after-agent-port-edit` run a 40-case check and print
+whether the port is still a dead ringer.
+
 ## How it works
 
 ```mermaid
@@ -96,7 +119,8 @@ cd frontend && npm install && npm test && npm run dev
 |---|---|
 | Steering | [`.kiro/steering/`](.kiro/steering): product vocabulary, tech rules, and `cobol-semantics.md`, which loads only for COBOL/Witness files and is also injected into the Exorcist prompt at runtime |
 | Specs | [`.kiro/specs/dead-ringer/`](.kiro/specs/dead-ringer): requirements, design, tasks; the Archaeologist writes specs in the same format |
-| Hooks | [`.kiro/hooks/`](.kiro/hooks): dev log after every agent turn |
+| Hooks | [`.kiro/hooks/`](.kiro/hooks): Witness on port save / after agent edits, dev log after every agent turn |
+| Kiro Crew + custom agents | [`.kiro/agents/`](.kiro/agents): conductor + archaeologist, exorcist, witness workers on the work ledger |
 | Property-based testing | Hypothesis drives the Witness, plus codec roundtrip properties |
 | Kiro CLI | optional LLM provider for local resurrections |
 

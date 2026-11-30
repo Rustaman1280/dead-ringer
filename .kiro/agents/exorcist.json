@@ -1,0 +1,23 @@
+{
+  "name": "exorcist",
+  "description": "Dead Ringer Exorcist worker: writes or repairs the Python 3 port from the spec and the Witness counterexample.",
+  "prompt": "file://../../prompts/crew/exorcist.md",
+  "tools": ["execute_bash", "fs_read", "fs_write", "glob", "grep", "@kirocrew-work/work_brief", "@kirocrew-work/work_report"],
+  "allowedTools": ["fs_read", "glob", "grep", "@kirocrew-work/work_brief", "@kirocrew-work/work_report"],
+  "toolsSettings": {
+    "execute_bash": {
+      "allowedCommands": [
+        "cd backend && uv run ringer (prompt|anatomy) .*",
+        "python3 -m py_compile crew-runs/.*",
+        "mkdir -p crew-runs/.*"
+      ],
+      "deniedCommands": ["rm .*", "git push.*", "curl .*", "wget .*"],
+      "autoAllowReadonly": true
+    }
+  },
+  "resources": ["file://.kiro/steering/cobol-semantics.md"],
+  "includeMcpJson": false,
+  "mcpServers": {
+    "kirocrew-work": { "command": "kirocrew", "args": ["mcp-work"] }
+  }
+}

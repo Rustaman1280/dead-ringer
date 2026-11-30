@@ -267,5 +267,95 @@ def resurrect(
     raise typer.Exit(0 if result.state == "risen" else 1)
 
 
+@app.command()
+def prompt(
+    role: str = typer.Argument(..., help="archaeologist | exorcist | repair"),
+    corpse_dir: Path = typer.Argument(..., exists=True, file_okay=False, help="Corpse folder"),
+    spec: Path | None = typer.Option(None, exists=True, help="spec.json (exorcist, repair)"),
+    port: Path | None = typer.Option(None, exists=True, help="Previous port (repair)"),
+    verdict: Path | None = typer.Option(None, exists=True, help="Witness verdict JSON (repair)"),
+    as_json: bool = typer.Option(False, "--json", help='{"system": ..., "task": ...}'),
+) -> None:
+    """Print the exact prompt the backend agents use, for Kiro Crew workers to follow."""
+    import json as _json
+
+    from deadringer.agents import archaeologist, exorcist
+    from deadringer.agents.prompts import load_prompt, render
+    from deadringer.corpse import load_corpse
+    from deadringer.witness.engine import Counterexample, Mismatch
+
+    corpse = load_corpse(corpse_dir)
+    if role == "archaeologist":
+        system, task = archaeologist.build_prompt(corpse)
+    elif role in ("exorcist", "repair"):
+        if not spec:
+            raise typer.BadParameter("--spec is required")
+        paragraphs = archaeologist.cobol_paragraphs(
+            corpse.program_source.read_text(encoding="latin-1")
+        )
+        parsed = archaeologist.validate_spec(_json.loads(spec.read_text()), paragraphs)
+        system, task = exorcist.build_prompt(corpse, parsed)
+        if role == "repair":
+            if not (port and verdict):
+                raise typer.BadParameter("--port and --verdict are required for repair")
+            data = _json.loads(verdict.read_text())
+            v = data.get("verdict", data)
+            cx_raw = v.get("counterexample")
+            if not cx_raw:
+                raise typer.BadParameter("the verdict has no counterexample (already risen?)")
+            cx = Counterexample(
+                inputs=cx_raw["inputs"],
+                mismatches=[Mismatch(**m) for m in cx_raw["mismatches"]],
+                old=cx_raw["old"],
+                new=cx_raw["new"],
+            )
+            repair_task = render(
+                load_prompt("exorcist-repair").task,
+                program=parsed.program,
+                counterexample=exorcist.describe_counterexample(cx),
+                previous=port.read_text().rstrip(),
+            )
+            task = f"{task}\n\n{repair_task}"
+    else:
+        raise typer.BadParameter("role must be archaeologist, exorcist or repair")
+    if as_json:
+        _emit(True, {"ok": True, "role": role, "system": system, "task": task}, "")
+    else:
+        typer.echo(f"{system}\n\n---\n\n{task}")
+
+
+@app.command("spec-check")
+def spec_check(
+    corpse_dir: Path = typer.Argument(..., exists=True, file_okay=False, help="Corpse folder"),
+    spec: Path = typer.Argument(..., exists=True, dir_okay=False, help="spec.json to validate"),
+    out: Path | None = typer.Option(None, help="Write requirements.md and design.md here"),
+    as_json: bool = typer.Option(False, "--json", help="Machine-readable result"),
+) -> None:
+    """Validate an Archaeologist spec (every rule must cite a real paragraph)."""
+    import json as _json
+
+    from deadringer.agents import archaeologist
+    from deadringer.corpse import load_corpse
+
+    corpse = load_corpse(corpse_dir)
+    paragraphs = archaeologist.cobol_paragraphs(corpse.program_source.read_text(encoding="latin-1"))
+    try:
+        parsed = archaeologist.validate_spec(
+            archaeologist.extract_json(spec.read_text()), paragraphs
+        )
+    except (archaeologist.SpecError, _json.JSONDecodeError) as exc:
+        _emit(as_json, {"ok": False, "error": "SpecError", "message": str(exc)}, str(exc))
+        raise typer.Exit(1) from exc
+    if out:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "requirements.md").write_text(archaeologist.render_requirements(parsed))
+        (out / "design.md").write_text(archaeologist.render_design(parsed))
+    _emit(
+        as_json,
+        {"ok": True, "program": parsed.program, "rules": len(parsed.rules)},
+        f"valid spec for {parsed.program}: {len(parsed.rules)} rules",
+    )
+
+
 if __name__ == "__main__":
     app()
