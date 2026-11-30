@@ -59,6 +59,20 @@ class RateLimiter:
         return True
 
 
+def _client_ip(request: Request) -> str:
+    """The visitor's address for rate limiting. Forwarding headers are trusted only when the
+    connection comes from a local reverse proxy (nginx), never from the internet directly."""
+    peer = request.client.host if request.client else "unknown"
+    if peer in ("127.0.0.1", "::1"):
+        forwarded = (
+            request.headers.get("cf-connecting-ip")
+            or request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        )
+        if forwarded:
+            return forwarded
+    return peer
+
+
 def _ports(corpse: Corpse) -> list[dict[str, Any]]:
     port_dir = corpse.root / "port"
     ports = []
@@ -162,7 +176,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/jobs", status_code=202)
     def create_job(req: JobRequest, request: Request) -> dict[str, Any]:
         corpse = get_corpse(req.corpse)
-        client = request.client.host if request.client else "unknown"
+        client = _client_ip(request)
         if not limiter.allow(client):
             raise HTTPException(429, "the dead need rest: too many jobs, try again in a minute")
         if store.count_active() >= settings.max_active_jobs:

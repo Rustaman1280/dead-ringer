@@ -103,3 +103,28 @@ def test_public_resurrection_never_calls_a_model(tmp_path, corpses_dir, monkeypa
     done = wait(client, job["id"])
     assert done["state"] == "restless"
     assert "replay" in done["result"]["error"]
+
+
+def test_rate_limit_is_per_visitor_behind_a_local_proxy(tmp_path, corpses_dir):
+    client = make_client(tmp_path, corpses_dir, mode="public", jobs_per_minute_per_client=1)
+    # TestClient connects as "testclient", not localhost, so forwarding headers are ignored...
+    a = client.post(
+        "/api/jobs", json={"corpse": "interest"}, headers={"x-forwarded-for": "1.1.1.1"}
+    )
+    b = client.post(
+        "/api/jobs", json={"corpse": "interest"}, headers={"x-forwarded-for": "2.2.2.2"}
+    )
+    assert (a.status_code, b.status_code) == (202, 429)
+
+
+def test_client_ip_trusts_headers_only_from_localhost():
+    from types import SimpleNamespace
+
+    from deadringer.api import _client_ip
+
+    def req(peer, headers):
+        return SimpleNamespace(client=SimpleNamespace(host=peer), headers=headers)
+
+    assert _client_ip(req("127.0.0.1", {"cf-connecting-ip": "9.9.9.9"})) == "9.9.9.9"
+    assert _client_ip(req("127.0.0.1", {"x-forwarded-for": "8.8.8.8, 10.0.0.1"})) == "8.8.8.8"
+    assert _client_ip(req("203.0.113.5", {"x-forwarded-for": "8.8.8.8"})) == "203.0.113.5"

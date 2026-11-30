@@ -1,0 +1,25 @@
+# systemd unit for the public demo on a plain Linux host (no Docker).
+# Install: sudo cp deploy/dead-ringer.service /etc/systemd/system/ && sudo systemctl enable --now dead-ringer
+[Unit]
+Description=Dead Ringer public demo
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/apps/dead-ringer/backend
+Environment=RINGER_MODE=public
+Environment=RINGER_STATIC_DIR=/home/ubuntu/apps/dead-ringer/frontend/dist
+Environment=RINGER_DATA_DIR=/home/ubuntu/apps/dead-ringer/var
+Environment=RINGER_WORKERS=1
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/ubuntu/apps/dead-ringer/backend/.venv/bin/ringer serve --host 127.0.0.1 --port 8070
+Restart=on-failure
+RestartSec=3
+# Small host: cap memory so a runaway job cannot starve the other sites.
+MemoryMax=700M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
