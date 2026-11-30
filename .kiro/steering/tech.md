@@ -7,7 +7,7 @@ inclusion: always
 ## Stack
 - Backend: Python 3.12, FastAPI, Typer (`ringer` CLI), Hypothesis, SQLite. Managed with `uv`.
 - Frontend: React 19 + Vite 6 + TypeScript (strict). Tests with Vitest + Testing Library.
-- Legacy runtimes: GnuCOBOL 3.1 (in the Docker image), Python 2.7 (added in Task 12).
+- Legacy runtime: GnuCOBOL 3.2 (Docker image on Debian trixie; user-local install via scripts/install-gnucobol-user.sh).
 - LLM: Amazon Bedrock via `boto3`, model id from `RINGER_BEDROCK_MODEL_ID`. Default Amazon Nova.
 - Packaging: one Docker image (`docker/Dockerfile`), run with `docker compose up`.
 

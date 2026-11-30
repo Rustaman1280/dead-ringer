@@ -46,3 +46,31 @@ Newest entries at the bottom.
   generated loader programs. Exhuming it revealed real legacy behaviour: interest is truncated
   (no ROUNDED), and the last account is never rewritten. Documented in
   `corpses/carddemo/ADAPTATION.md`.
+
+## 2026-11-30 · Overnight run, continued: Tasks 6, 7, 9, 10, 11
+
+- **Reference port + naive port for CardDemo.** The Witness caught a real mistake in the first
+  reference port within 3 cases: wrong offsets for `ACCT-GROUP-ID` and the cycle fields. Fixed
+  by reading the layout from `ringer anatomy CVACT01Y.cpy`. Now equivalent on 950 cases across
+  3 seeds. The naive port (float + `round()`, and "fixing" the last-account bug) is rejected.
+- **Readable counterexamples.** Shrinking first gave extreme values (-9999999999.99) because
+  edge values were ordered numerically; ordering them by magnitude makes Hypothesis shrink
+  toward small numbers. Added a field-simplification pass (blank/zero every irrelevant field).
+- **Speed.** A CardDemo run spawned 6 processes (111 ms). One generated COBOL program now loads
+  all indexed files at once: 57 ms. A 150-case witness run in the UI takes about 30 s. Shrinking
+  has a deterministic execution budget so a failing run never stalls the demo.
+- **Tasks 6-7, agents:** `LLMProvider` with Bedrock (Converse API), Kiro CLI (headless
+  `kiro-cli chat --no-interactive --trust-tools=`, so the model cannot act), a fake for tests,
+  and a disk cache whose key ignores the provider so recorded answers replay in the public demo
+  with no model at all. The Archaeologist output is validated (every rule must cite a real
+  paragraph) and retried once with the validation error. The Exorcist prompt embeds the
+  `cobol-semantics` steering file: the same rules steer Kiro while developing and the agent at
+  runtime. The loop test uses a fake LLM that is wrong in round 1 and right in round 2.
+- **Task 9, API:** jobs in SQLite, Server-Sent Events replayable via `Last-Event-ID`, public
+  mode caps cases, rate-limits per client, allows only curated ports, and never calls a model.
+- **Task 10, UI:** one tombstone per output field; it rises when every comparison matched and
+  cracks when the port disagrees. Shareable `?job=<id>` links. Reduced-motion support.
+- **Task 11, certificate:** HTML and Markdown, with hashes of both programs, seed, per-field
+  counts and the exact `ringer verify` command to reproduce it.
+- **Not done yet (need the human):** Bedrock access (no model has been called; no LLM answers
+  are recorded yet), Kiro Crew agents in `.kiro/agents` (writes there need approval), AWS deploy.

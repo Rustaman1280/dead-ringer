@@ -28,12 +28,16 @@ COPY backend/ ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
 COPY corpses/ /app/corpses/
 COPY prompts/ /app/prompts/
+# The Exorcist prompt includes the cobol-semantics steering doc at runtime.
+COPY .kiro/steering/ /app/.kiro/steering/
 COPY --from=ui /ui/dist /app/static
 
 ENV PATH="/app/backend/.venv/bin:$PATH" \
     RINGER_STATIC_DIR=/app/static \
     RINGER_MODE=public
 
+RUN mkdir -p /app/var && chown ringer /app/var
+ENV RINGER_DATA_DIR=/app/var
 USER ringer
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"
