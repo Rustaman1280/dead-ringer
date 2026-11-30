@@ -16,14 +16,14 @@ from deadringer.llm.providers import (
 DEFAULT_BEDROCK_MODEL = "amazon.nova-pro-v1:0"
 
 
-def provider_from_env(cache_dir: Path) -> CachedProvider:
+def provider_from_env(cache_dir: Path, kind: str | None = None) -> CachedProvider:
     """Build the provider chain from environment variables.
 
     RINGER_LLM = bedrock (default) | kiro-cli | replay
     RINGER_BEDROCK_MODEL_ID = Bedrock model or inference-profile id
     In public mode the caller passes RINGER_LLM=replay so the demo never calls a model.
     """
-    kind = os.environ.get("RINGER_LLM", "bedrock")
+    kind = kind or os.environ.get("RINGER_LLM", "bedrock")
     if kind == "replay":
         return CachedProvider(cache_dir, None)
     if kind == "kiro-cli":
