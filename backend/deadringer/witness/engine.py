@@ -140,8 +140,9 @@ def compare(
 ) -> list[Mismatch]:
     """Field-by-field comparison. `stats` is updated when given."""
     if old.status != "ok" or new.status != "ok":
-        if old.status == new.status and old.returncode == new.returncode:
-            return []  # both abended the same way: same behaviour
+        same_code = old.returncode == new.returncode or not contract.strict_abend_codes
+        if old.status == new.status and same_code:
+            return []  # both abended (or both hung): same observable behaviour
         return [Mismatch("abend", old=old.summary(), new=new.summary())]
     if old.decode_error:
         raise ContractError(f"legacy output does not match its layout: {old.decode_error}")

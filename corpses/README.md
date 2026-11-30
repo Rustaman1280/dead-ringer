@@ -1,9 +1,10 @@
 # Corpses
 
-Each subfolder is one curated piece of dead code that Dead Ringer can resurrect.
-Public mode only runs corpses listed here.
+Each subfolder is one curated piece of dead code that Dead Ringer can resurrect, described by
+a `corpse.toml`. Public mode only runs corpses listed here.
 
-| Corpse | Language | Status |
+| Corpse | Language | What it is |
 |---|---|---|
-| `carddemo/` | COBOL (AWS CardDemo CBACT04C) | planned (Task 5) |
-| `py2lib/` | Python 2 library | planned (Task 12) |
+| [`carddemo/`](carddemo) | COBOL | AWS CardDemo `CBACT04C`, the monthly interest batch job ([how it was exhumed](carddemo/ADAPTATION.md)) |
+
+Third-party code keeps its own license (for example `carddemo/LICENSE-CardDemo`, Apache-2.0).

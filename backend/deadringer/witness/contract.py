@@ -41,6 +41,8 @@ class Contract:
     # Strategy producing a Case. Defaults to independent random records per input file.
     case_strategy: st.SearchStrategy[Case] | None = None
     compare_stdout: bool = False
+    # When False, "both abended" counts as equal regardless of the exit status.
+    strict_abend_codes: bool = False
     # Optional normalisation of decoded outputs before comparison (rarely needed).
     normalise: Callable[[str, Records], Records] | None = None
     description: str = ""

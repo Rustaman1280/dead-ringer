@@ -1,0 +1,10 @@
+Dead Ringer
+Copyright (c) 2026 Rustaman Delvianova. Licensed under the MIT License (see LICENSE).
+
+This repository includes third-party code:
+
+corpses/carddemo/original/
+  From AWS CardDemo (https://github.com/aws-samples/aws-mainframe-modernization-carddemo)
+  Copyright Amazon.com, Inc. or its affiliates. Licensed under the Apache License 2.0
+  (see corpses/carddemo/LICENSE-CardDemo). The files are unmodified; adapters written for
+  Dead Ringer are in corpses/carddemo/adapter/ and are described in ADAPTATION.md.

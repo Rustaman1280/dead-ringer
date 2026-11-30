@@ -1,0 +1,49 @@
+name = "carddemo"
+title = "CardDemo interest calculation (CBACT04C)"
+language = "cobol"
+summary = """AWS CardDemo batch program CBACT04C (job INTCALC). For every transaction-category \
+balance it looks up the account, its card and the disclosure-group interest rate, writes a \
+monthly-interest transaction and adds the total interest to the account balance."""
+cases = 150
+
+[legacy]
+source = "adapter/RUNJCL.cbl"
+extra_sources = ["original/cbl/CBACT04C.cbl", "adapter/CEE3ABD.cbl"]
+copy_dirs = ["original/cpy"]
+clock = "2026103112000000+0000"
+env = { PARM_DATE = "2026-10-31" }
+
+# Input files. INDEXED (VSAM KSDS) files keep their original organization; Dead Ringer
+# loads them from sequential dumps before each run.
+[[inputs]]
+name = "TCATBALF"
+copybook = "original/cpy/CVTRA01Y.cpy"
+indexed = { key = [0, 17] }
+
+[[inputs]]
+name = "XREFFILE"
+copybook = "original/cpy/CVACT03Y.cpy"
+indexed = { key = [0, 16], alternate = [[25, 11, false]] }
+
+[[inputs]]
+name = "DISCGRP"
+copybook = "original/cpy/CVTRA02Y.cpy"
+indexed = { key = [0, 16] }
+
+[[inputs]]
+name = "ACCTFILE"
+copybook = "original/cpy/CVACT01Y.cpy"
+indexed = { key = [0, 11] }
+
+[[outputs]]
+name = "TRANSACT"
+copybook = "original/cpy/CVTRA05Y.cpy"
+framing = "fixed"
+
+[[outputs]]
+name = "ACCTFILE"
+copybook = "original/cpy/CVACT01Y.cpy"
+indexed = { key = [0, 11] }
+
+[port]
+python = "port/cbact04c.py"

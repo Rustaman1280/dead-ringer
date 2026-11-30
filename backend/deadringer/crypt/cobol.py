@@ -40,8 +40,10 @@ def gnucobol_env() -> dict[str, str]:
     home = os.environ.get(GNUCOBOL_HOME_ENV)
     if not home:
         user_local = Path.home() / ".local" / "opt" / "gnucobol"
-        if shutil.which("cobc") or not (user_local / "usr" / "bin" / "cobc").exists():
-            return {}
+        local_cobc = user_local / "usr" / "bin" / "cobc"
+        on_path = shutil.which("cobc")
+        if not local_cobc.exists() or (on_path and Path(on_path) != local_cobc):
+            return {}  # a system GnuCOBOL (Docker, CI) needs no extra environment
         home = str(user_local)
     usr = Path(home) / "usr"
     lib = usr / "lib" / "x86_64-linux-gnu"
