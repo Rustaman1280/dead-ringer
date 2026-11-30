@@ -78,3 +78,22 @@ Newest entries at the bottom.
   dir; verified end-to-end in public mode.
 - **Not done yet (need the human):** Bedrock access (no model has been called; no LLM answers
   are recorded yet), Kiro Crew agents in `.kiro/agents` (writes there need approval), AWS deploy.
+
+## 2026-11-30 · Task 8: Kiro Crew app
+
+- **Kiro features:** Kiro Crew custom agents, the work ledger (`work_dispatch`, `work_brief`,
+  `work_report`), agent hooks (`PostFileSave` and `PostToolUse`), a Kiro Crew sub-agent used
+  for research on agent-spec fields and ledger tool names.
+- **Built:** `ringer-conductor` plus `archaeologist`, `exorcist` and `witness` workers in
+  `.kiro/agents/`. Validated with `kirocrew agent validate .kiro/agents` (0 problems). The
+  workers do not get their own copy of the instructions: `ringer prompt <role>` prints the exact
+  prompt the backend sends to Bedrock, so the web app and the Crew run the same agents. Each
+  worker's shell is allow-listed to the `ringer` commands it needs; the witness cannot edit code.
+  New CLI commands `ringer prompt` and `ringer spec-check`, with JSON contract tests.
+- **Design choice:** one ledger item per stage and repair round, not per COBOL paragraph. The
+  Witness proves whole-program equivalence, so per-paragraph items would claim a proof that
+  does not exist.
+- **Hooks:** saving a port (or an agent editing one) runs a 40-case Witness check and prints
+  whether the port is still a dead ringer.
+- **Not yet verified:** a live Crew run needs `kiro-cli login`; the relative `file://` prompt
+  paths are unconfirmed until then.

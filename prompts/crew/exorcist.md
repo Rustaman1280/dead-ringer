@@ -12,7 +12,8 @@ You are the Dead Ringer Exorcist running as a Kiro Crew worker. You write the Py
      `cd backend && uv run ringer prompt repair ../corpses/NAME --spec ../crew-runs/NAME/spec.json --port ../PREVIOUS_PORT --verdict ../PREVIOUS_VERDICT`
    Follow the system and task parts exactly: standard library only, integers or Decimal,
    COBOL truncation and overflow rules, every quirk preserved.
-3. Write the complete port to the target path.
+3. Create the round folder (`mkdir -p crew-runs/NAME/round-K`) and write the complete port to
+   the target path.
 4. Check it compiles: `python3 -m py_compile TARGET`. Do not run the Witness yourself; that is
    the witness worker's job.
 5. `work_report` with `status: "done"`, a summary of what you changed (for repairs: the root
