@@ -132,3 +132,11 @@ Newest entries at the bottom.
   as `shell` allow rules (`cd backend && uv run ringer verify *` etc.). `kiro-cli agent
   validate` passes; `kirocrew agent validate` only flags the `kiroUpgrade` field that Kiro
   itself wrote.
+
+- **Second Crew problem:** the conductor session had no `work_ledger_record` / `work_dispatch`.
+  Crew starts MCP servers with a minimal PATH, so the bare `"command": "kirocrew"` was not found
+  (reproduced: `FileNotFoundError` with PATH=/usr/bin:/bin). The built-in agents use an
+  absolute, machine-specific path. Fix that still works for anyone who clones the repo: start
+  the servers through `sh -c` and resolve `kirocrew` from PATH, falling back to the installer's
+  default `$HOME/.kiro/crew-venv/bin/kirocrew`. Verified both servers start with a minimal PATH
+  and expose `work_ledger_record` and `work_dispatch`.
