@@ -225,3 +225,21 @@ Newest entries at the bottom.
   for the human (`PANDUAN-ID.md`).
 - **Source:** every number and claim is taken from this DEVLOG. Kiro Powers were not used, and
   the write-up says so.
+
+## 2026-11-30 · Public demo moved to the owner's server: deadringer.rus.my.id
+
+- **Host:** an existing Ubuntu 24.04 arm64 server (2 vCPU, 1.8 GB RAM, nginx + certbot, no
+  Docker). Runs natively under systemd (`deploy/dead-ringer.service`, memory capped at 700 MB
+  so the other sites on the host are safe) behind nginx (`deploy/nginx-deadringer.conf`).
+- **Runtimes on arm64:** GnuCOBOL 3.1.2 from Ubuntu's apt; the CardDemo golden tests pass
+  unchanged on it. Python 2.7.18 for arm64 extracted from the official image on the cloud VM and
+  copied to the user-local location the Python 2 crypt already supports.
+- **DNS:** `cf dns records create` added `deadringer.rus.my.id` (DNS only, so certbot's HTTP
+  challenge works); certificate from Let's Encrypt with HTTPS redirect.
+- **Problems solved:** `location /api/jobs/` made nginx 301-redirect `POST /api/jobs`, which
+  broke job creation; changed to a prefix without the slash. Behind a proxy every visitor would
+  share one rate-limit bucket; forwarding headers are now honoured, but only when the connection
+  comes from localhost (tests added).
+- **Checked:** a 150-case CardDemo witness (28 s) and the fpformat agent replay (15 s) through
+  https://deadringer.rus.my.id, including the SSE stream. The earlier instabox URL in this log
+  and in `submission/` now points here.
