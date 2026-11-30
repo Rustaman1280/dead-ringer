@@ -181,5 +181,91 @@ def verify(
     raise typer.Exit(0 if verdict.equivalent else 1)
 
 
+def _llm(corpse, llm: str | None):
+    import os
+
+    from deadringer.llm import provider_from_env
+
+    if llm:
+        os.environ["RINGER_LLM"] = llm
+    return provider_from_env(corpse.cache_dir)
+
+
+@app.command()
+def excavate(
+    corpse_dir: Path = typer.Argument(..., exists=True, file_okay=False, help="Corpse folder"),
+    out: Path | None = typer.Option(None, help="Write requirements.md/design.md/spec.json here"),
+    llm: str | None = typer.Option(None, help="bedrock | kiro-cli | replay (default: env)"),
+    as_json: bool = typer.Option(False, "--json", help="Print the spec as JSON"),
+) -> None:
+    """Archaeologist: read the legacy program and write a Kiro-format spec."""
+    from deadringer.agents import archaeologist
+    from deadringer.corpse import load_corpse
+    from deadringer.llm import LLMError
+
+    corpse = load_corpse(corpse_dir)
+    try:
+        spec = archaeologist.excavate(corpse, _llm(corpse, llm))
+    except LLMError as exc:
+        _emit(as_json, {"ok": False, "error": "LLMError", "message": str(exc)}, str(exc))
+        raise typer.Exit(1) from exc
+    if out:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "spec.json").write_text(spec.to_json())
+        (out / "requirements.md").write_text(archaeologist.render_requirements(spec))
+        (out / "design.md").write_text(archaeologist.render_design(spec))
+    if as_json:
+        _emit(True, {"ok": True, "spec": spec.data}, "")
+    else:
+        typer.echo(archaeologist.render_requirements(spec))
+
+
+@app.command()
+def resurrect(
+    corpse_dir: Path = typer.Argument(..., exists=True, file_okay=False, help="Corpse folder"),
+    workdir: Path | None = typer.Option(None, help="Where spec, ports and verdicts are written"),
+    rounds: int = typer.Option(4, help="Maximum Exorcist rounds"),
+    cases: int | None = typer.Option(None, help="Witness cases per round"),
+    seed: int = typer.Option(0, help="Witness seed"),
+    llm: str | None = typer.Option(None, help="bedrock | kiro-cli | replay (default: env)"),
+    as_json: bool = typer.Option(False, "--json", help="Print the result as JSON"),
+) -> None:
+    """Excavate, exorcise and witness until the port is a dead ringer (or rounds run out)."""
+    import time
+
+    from deadringer.corpse import load_corpse
+    from deadringer.resurrection import resurrect as run
+
+    corpse = load_corpse(corpse_dir)
+    workdir = workdir or Path("var") / "resurrections" / f"{corpse.name}-{int(time.time())}"
+
+    def show(event: dict) -> None:
+        if as_json:
+            return
+        if event["type"] == "state":
+            typer.secho(f"[{event['state']}]", fg="magenta", bold=True)
+        elif event["type"] == "verdict":
+            v = event["verdict"]
+            mark = "dead ringer" if v["equivalent"] else "diverges"
+            typer.echo(f"  round {event['round']}: {mark} after {v['cases_run']} cases")
+
+    result = run(
+        corpse,
+        _llm(corpse, llm),
+        workdir=workdir,
+        max_rounds=rounds,
+        cases=cases,
+        seed=seed,
+        on_event=show,
+    )
+    if as_json:
+        _emit(True, {"ok": result.state == "risen", "result": result.to_dict()}, "")
+    else:
+        if result.error:
+            typer.secho(result.error, fg="red")
+        typer.echo(f"{result.state.upper()} in {result.duration_s}s; files in {workdir}")
+    raise typer.Exit(0 if result.state == "risen" else 1)
+
+
 if __name__ == "__main__":
     app()

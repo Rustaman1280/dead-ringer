@@ -7,6 +7,17 @@ monthly-interest transaction and adds the total interest to the account balance.
 cases = 150
 
 [legacy]
+program = "original/cbl/CBACT04C.cbl"   # the program being resurrected
+context = """
+- The program is unchanged AWS CardDemo source compiled with GnuCOBOL 3.2.
+- A driver replaces the JCL step and passes PARM-DATE (10 characters) from the PARM_DATE
+  environment variable through the LINKAGE SECTION.
+- CALL 'CEE3ABD' (abend) ends the run with a non-zero exit status.
+- INDEXED (VSAM KSDS) files are real indexed files at run time; the rewrite receives each one
+  as a sequential dump in primary-key order and must write ACCTFILE back the same way.
+- FUNCTION CURRENT-DATE is fixed by the RINGER_CLOCK environment variable
+  (format YYYYMMDDHHMMSSss+hhmm, for example 2026103112000000+0000).
+"""
 source = "adapter/RUNJCL.cbl"
 extra_sources = ["original/cbl/CBACT04C.cbl", "adapter/CEE3ABD.cbl"]
 copy_dirs = ["original/cpy"]

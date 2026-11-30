@@ -80,6 +80,19 @@ class Corpse:
     # Optional custom case strategy, provided by `strategy.py` next to corpse.toml.
     case_strategy: st.SearchStrategy[Case] | None = None
     notes: list[str] = field(default_factory=list)
+    # The program being resurrected (may differ from `source`, which can be a driver).
+    program: Path | None = None
+    # How the program is run here (adapters), given to the agents as context.
+    context: str = ""
+
+    @property
+    def program_source(self) -> Path:
+        return self.program or self.source
+
+    @property
+    def cache_dir(self) -> Path:
+        """Recorded LLM answers for this corpse (committed, replayed in the public demo)."""
+        return self.root / "llm-cache"
 
     # -- crypts ------------------------------------------------------------------------
 
@@ -194,6 +207,8 @@ def load_corpse(root: Path) -> Corpse:
         port=root / port if port else None,
         cases=int(data.get("cases", 200)),
         notes=list(data.get("notes", [])),
+        program=root / legacy["program"] if legacy.get("program") else None,
+        context=legacy.get("context", "").strip(),
     )
     strategy_file = root / "strategy.py"
     if strategy_file.exists():

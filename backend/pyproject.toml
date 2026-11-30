@@ -9,6 +9,7 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "typer>=0.15",
     "hypothesis>=6.120",
+    "boto3>=1.35",
 ]
 
 [project.scripts]
