@@ -216,7 +216,9 @@ export default function App() {
               <label key={p.name} className={`port-choice ${port === p.name ? "port-choice--on" : ""}`}>
                 <input type="radio" name="port" value={p.name} checked={port === p.name} onChange={() => setPort(p.name)} />
                 <span className="port-choice__name">{PORT_LABEL[p.name] ?? p.name}</span>
-                <span className="port-choice__summary">{p.summary}</span>
+                <span className="port-choice__summary">
+                  {p.summary || (p.name === "agent" ? "Written by the Archaeologist and Exorcist agents from the original source, then proven by the Witness." : "")}
+                </span>
               </label>
             ))}
           </div>

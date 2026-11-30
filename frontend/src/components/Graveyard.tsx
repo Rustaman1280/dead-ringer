@@ -46,7 +46,7 @@ export function Graveyard({ stones, casesRun }: { stones: Stone[]; casesRun: num
     <section className="graveyard-plots" aria-labelledby="plots-title">
       <h2 id="plots-title">The graveyard</h2>
       <p className="hint">
-        Each tombstone is one output field. It rises when the port matched the original COBOL on every
+        Each tombstone is one output field. It rises when the port matched the original code on every
         comparison of that field.
       </p>
       {files.map((file) => (
