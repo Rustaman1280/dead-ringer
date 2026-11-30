@@ -5,7 +5,9 @@ import pytest
 
 from deadringer.crypt import CobolCrypt, CommandCrypt, CompileError, RunFailed, RunTimedOut
 from deadringer.crypt.sandbox import network_isolation_available
-from tests.conftest import requires_cobc
+from tests.conftest import FIXTURES, requires_cobc
+
+INTEREST = FIXTURES / "corpses" / "interest" / "INTEREST.cbl"
 
 
 def _record(acct: str, balance: str, rate: str) -> str:
@@ -16,7 +18,7 @@ def _record(acct: str, balance: str, rate: str) -> str:
 
 @requires_cobc
 def test_interest_program_produces_known_output(cobol_fixture):
-    crypt = CobolCrypt(cobol_fixture("interest.cbl"))
+    crypt = CobolCrypt(INTEREST)
     lines = [
         _record("A001", "1200.00", "0.1250"),  # 1200 * .125 / 12 = 12.50
         _record("A002", "100.00", "0.0500"),  # 0.41666 -> ROUNDED 0.42
@@ -32,9 +34,9 @@ def test_interest_program_produces_known_output(cobol_fixture):
 
 @requires_cobc
 def test_binary_is_compiled_once_and_reused(cobol_fixture):
-    crypt = CobolCrypt(cobol_fixture("interest.cbl"))
+    crypt = CobolCrypt(INTEREST)
     first = crypt.compile()
-    again = CobolCrypt(cobol_fixture("interest.cbl")).compile()
+    again = CobolCrypt(INTEREST).compile()
     assert first == again and first.exists()
 
 

@@ -22,7 +22,26 @@ def field_strategy(f: Field) -> st.SearchStrategy[Value]:
     hi = f.max_unscaled
     lo = -hi if f.signed else 0
     edges = sorted({v for v in (0, 1, -1, hi, hi - 1, lo, lo + 1) if lo <= v <= hi})
-    unscaled = st.one_of(st.sampled_from(edges), st.integers(min_value=lo, max_value=hi))
+
+    # "Human" numbers with few significant digits (15.00, 0.1000, 250.50). Real data looks
+    # like this, and these values land exactly on rounding ties far more often than uniform
+    # random ones, which is where float/round() ports drift by a cent.
+    def round_number(parts: tuple[int, int, bool]) -> int:
+        mantissa, exponent, negative = parts
+        n = min(mantissa * 10**exponent, hi)
+        return -n if negative and f.signed else n
+
+    round_numbers = st.tuples(
+        st.integers(1, 999), st.integers(0, max(0, f.digits - 1)), st.booleans()
+    ).map(round_number)
+
+    # one_of picks branches uniformly, so listing round_numbers twice doubles its weight.
+    unscaled = st.one_of(
+        st.sampled_from(edges),
+        round_numbers,
+        round_numbers,
+        st.integers(min_value=lo, max_value=hi),
+    )
     return unscaled.map(lambda n: Decimal(n).scaleb(-f.scale))
 
 

@@ -1,0 +1,22 @@
+name = "interest"
+title = "Monthly interest (fixture)"
+language = "cobol"
+summary = "Tiny test corpse: monthly interest = balance * rate / 12, ROUNDED."
+cases = 300
+
+[legacy]
+source = "INTEREST.cbl"
+
+[[inputs]]
+name = "INFILE"
+copybook = "LAYOUT.cpy"
+record = "IN-REC"
+max_records = 5
+
+[[outputs]]
+name = "OUTFILE"
+copybook = "LAYOUT.cpy"
+record = "OUT-REC"
+
+[port]
+python = "port/good.py"

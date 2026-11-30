@@ -119,5 +119,67 @@ def anatomy(
         typer.echo(f"{f.offset:>6}  {f.length:>4}  {f.pic():<20}  {f.name}")
 
 
+def _print_verdict(v) -> None:
+    if v.error:
+        typer.secho(f"WITNESS ERROR: {v.error}", fg="red", bold=True)
+        return
+    if v.equivalent:
+        typer.secho(f"RISEN. {v.new} is a dead ringer for {v.old}", fg="green", bold=True)
+        typer.echo(
+            f"  {v.cases_run} generated cases, {v.records_compared} records compared, "
+            f"seed {v.seed}, {v.duration_s:.1f}s, network isolation: {v.isolation}"
+        )
+        return
+    typer.secho(f"RESTLESS. {v.new} diverges from {v.old}", fg="red", bold=True)
+    typer.echo(f"  found after {v.cases_run} cases (seed {v.seed}), minimal counterexample:")
+    cx = v.counterexample
+    for fname, records in cx.inputs.items():
+        typer.echo(f"  input {fname}: {len(records)} record(s)")
+        for r in records:
+            typer.echo(
+                "    " + ", ".join(f"{k}={val.rstrip() or repr(val)}" for k, val in r.items())
+            )
+    typer.echo(f"  legacy {cx.old}; port {cx.new}")
+    for m in cx.mismatches:
+        if m.kind == "value":
+            typer.secho(
+                f"  {m.file}[{m.record}].{m.field}: legacy={m.old!s}  port={m.new!s}", fg="yellow"
+            )
+        else:
+            typer.secho(f"  {m.kind}: legacy={m.old} port={m.new} {m.file or ''}", fg="yellow")
+
+
+@app.command()
+def verify(
+    corpse_dir: Path = typer.Argument(..., exists=True, file_okay=False, help="Corpse folder"),
+    port: Path | None = typer.Option(None, exists=True, dir_okay=False, help="Python 3 port"),
+    cases: int | None = typer.Option(None, help="Generated cases (default from corpse.toml)"),
+    seed: int = typer.Option(0, help="Random seed; the same seed reproduces the same verdict"),
+    as_json: bool = typer.Option(False, "--json", help="Machine-readable Verdict"),
+) -> None:
+    """Witness: prove a port behaves like the legacy program, or show where it does not."""
+    from deadringer.corpse import CorpseError, load_corpse
+    from deadringer.crypt import CryptError
+    from deadringer.witness import verify as run_witness
+
+    try:
+        corpse = load_corpse(corpse_dir)
+        verdict = run_witness(
+            corpse.legacy_crypt(),
+            corpse.port_crypt(port),
+            corpse.contract(),
+            cases=cases or corpse.cases,
+            seed=seed,
+        )
+    except (CorpseError, CryptError) as exc:
+        _emit(as_json, {"ok": False, "error": type(exc).__name__, "message": str(exc)}, str(exc))
+        raise typer.Exit(2) from exc
+    if as_json:
+        _emit(True, {"ok": True, "verdict": verdict.to_dict()}, "")
+    else:
+        _print_verdict(verdict)
+    raise typer.Exit(0 if verdict.equivalent else 1)
+
+
 if __name__ == "__main__":
     app()
