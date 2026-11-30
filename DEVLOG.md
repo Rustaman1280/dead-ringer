@@ -160,3 +160,18 @@ Newest entries at the bottom.
   policy bundles". Kiro's own v3 migration had added `"policies": ["read-only-shell"]`, and
   Crew cannot see those rules, so it dropped every allow rule and each `ringer` command asked
   for approval. Removed `policies` from the worker specs and reinstalled.
+
+## 2026-11-30 · Public demo and Crew moved to an instabox VM
+
+- **Why:** the laptop (7 GB RAM, ~2 GB free) kept hitting Kiro Crew's memory admission gate
+  (`host_memory_critical`), so the Crew run stalled after the archaeologist.
+- **Public demo:** Debian 13 VM (4 vCPU, 8 GB). `docker compose up` in public mode, container
+  set to restart automatically, published with `instabox-port publish 8000`:
+  https://8000-agrcyge6hba4ohrdhajqtlqq4q.instabox.tech . Verified from outside: health, UI,
+  a witness job and its SSE stream through the proxy. A 150-case witness takes 14 s (30 s on the
+  laptop).
+- **Crew on the VM:** official Kiro Crew 0.13.1 wheel from the GitHub release (sha256 matched
+  the laptop install; an unrelated `kirocrew 1.0.1` exists on PyPI and was not used), kiro-cli
+  via the official installer, GnuCOBOL 3.2 from apt, crew agents via
+  `scripts/install-crew-agents.py`. Login with `kiro-cli login --use-device-flow`, since the VM
+  has no browser of its own. Dashboard reached through an SSH tunnel, not a public port.
