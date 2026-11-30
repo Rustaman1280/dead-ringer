@@ -72,5 +72,9 @@ Newest entries at the bottom.
   cracks when the port disagrees. Shareable `?job=<id>` links. Reduced-motion support.
 - **Task 11, certificate:** HTML and Markdown, with hashes of both programs, seed, per-field
   counts and the exact `ringer verify` command to reproduce it.
+- **CI race fixed:** a job could read as `restless` before its result was saved. Terminal
+  states are now written together with the result, and the SSE stream ends only after that.
+  Docker image now ships the steering docs (used by the Exorcist prompt) and a writable data
+  dir; verified end-to-end in public mode.
 - **Not done yet (need the human):** Bedrock access (no model has been called; no LLM answers
   are recorded yet), Kiro Crew agents in `.kiro/agents` (writes there need approval), AWS deploy.
