@@ -1,0 +1,30 @@
+{
+  "acceptance": {
+    "kind": "file",
+    "path": "/data/workspace/dead-ringer/crew-runs/carddemo/requirements.md"
+  },
+  "artifacts": {
+    "design": "crew-runs/carddemo/design.md",
+    "requirements": "crew-runs/carddemo/requirements.md",
+    "spec": "crew-runs/carddemo/spec.json"
+  },
+  "closed_at": "2026-11-30T11:19:09+00:00",
+  "created_at": "2026-11-30T11:18:26+00:00",
+  "decided_at": null,
+  "decision": "",
+  "fails": 0,
+  "item_id": "it_b54981fc",
+  "last_report_at": "2026-11-30T11:19:02+00:00",
+  "pending_since": null,
+  "pr": null,
+  "reason": null,
+  "recorded_at": "2026-11-30T11:18:26+00:00",
+  "round": 0,
+  "schema": 1,
+  "state": "accepted",
+  "status": "done",
+  "summary": "carddemo (CBACT04C): spec.json already existed and I kept it after checking it against the source. spec-check passes with 10 rules and 9 quirks, and I re-rendered requirements.md and design.md. Quirks: the last account is never rewritten, interest is truncated, high digits drop on overflow, DEFAULT group fallback, fees not implemented, type/cat hard-coded, abend leaves partial output.",
+  "title": "Archaeologist: spec for carddemo",
+  "verdict": "pass",
+  "worker_session_key": "chat-2-1796037506"
+}

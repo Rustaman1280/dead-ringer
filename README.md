@@ -85,6 +85,12 @@ Each worker's shell is allow-listed to the `ringer` commands it needs. Outputs l
 3. In the Crew dashboard, open a chat in this repository with agent **`ringer-conductor`** and
    send: `Resurrect corpses/carddemo`. Watch the items move on the Board.
 
+**A recorded Crew run** is in [`crew-runs/carddemo/`](crew-runs/carddemo): the spec, the
+round-1 port, the Witness verdict, the conductor's summary and the work-ledger events. The
+crew raised CardDemo in round 1 (equivalent on 150 cases, 518 records, 0 mismatches); the same
+port then held on 300 more cases for each of seeds 1 and 2. The spec comes from an earlier
+archaeologist run on the same ledger design; the rerun checked it and kept it.
+
 Two hooks keep the Witness in the loop while you (or an agent) edit a port:
 `witness-on-port-save` and `witness-after-agent-port-edit` run a 40-case check and print
 whether the port is still a dead ringer.

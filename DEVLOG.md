@@ -175,3 +175,14 @@ Newest entries at the bottom.
   via the official installer, GnuCOBOL 3.2 from apt, crew agents via
   `scripts/install-crew-agents.py`. Login with `kiro-cli login --use-device-flow`, since the VM
   has no browser of its own. Dashboard reached through an SSH tunnel, not a public port.
+
+- **Crew run complete (on the VM):** `ringer-conductor` dispatched archaeologist, exorcist and
+  witness through the work ledger; all three items accepted. CardDemo **risen in round 1**:
+  equivalent on 150 cases, 518 records, 0 mismatches. The whole run took about 2.5 minutes
+  (11:18 to 20:50 ledger timestamps). Independent re-check of the crew's port: 300 cases each
+  for seeds 1 and 2, still a dead ringer. The archaeologist reused the `spec.json` from the
+  earlier laptop run (it was in the clone), validated it and kept it. Artifacts and ledger
+  events committed in `crew-runs/carddemo/`.
+- **Agent ports now:** two independent agent paths both produced proven ports: the backend loop
+  with Kiro CLI as the model (`corpses/carddemo/port/agent.py`) and the Kiro Crew run
+  (`crew-runs/carddemo/round-1/port.py`).

@@ -1,0 +1,5 @@
+{"id": "f2622294464704fe", "ts": "2026-11-30T11:19:11+00:00", "item_id": "it_17ab75a4", "kind": "create", "status": null, "text": "Exorcist round 1: port carddemo"}
+{"id": "3b32eb2734e788a0", "ts": "2026-11-30T11:19:12+00:00", "item_id": "it_17ab75a4", "kind": "bind", "status": null, "text": "chat-3-1796037552-0d6dea7e"}
+{"id": "434b2acaaa319589", "ts": "2026-11-30T11:20:15+00:00", "item_id": "it_17ab75a4", "kind": "report", "status": "done", "text": "Wrote carddemo port. Compiles. My own smoke run on the sample matches expected TRANSACT (byte-exact) and ACCTFILE (trailing spaces ignored). Witness not run."}
+{"id": "6d2fe3412d722982", "ts": "2026-11-30T11:20:22+00:00", "item_id": "it_17ab75a4", "kind": "verdict", "status": null, "text": "pass"}
+{"id": "e519d486c7f1c20b", "ts": "2026-11-30T11:20:22+00:00", "item_id": "it_17ab75a4", "kind": "close", "status": null, "text": "accepted"}

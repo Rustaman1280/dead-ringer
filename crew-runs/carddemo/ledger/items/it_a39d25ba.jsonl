@@ -1,0 +1,5 @@
+{"id": "e3fefcbf519b2e8f", "ts": "2026-11-30T11:20:23+00:00", "item_id": "it_a39d25ba", "kind": "create", "status": null, "text": "Witness round 1: verdict for carddemo"}
+{"id": "753f5495c5cef138", "ts": "2026-11-30T11:20:23+00:00", "item_id": "it_a39d25ba", "kind": "bind", "status": null, "text": "chat-4-1796037623-395e6b9b"}
+{"id": "4c6f2550cf6dc476", "ts": "2026-11-30T11:20:43+00:00", "item_id": "it_a39d25ba", "kind": "report", "status": "done", "text": "RISEN: equivalent on 150 cases, seed 0. equivalent=true. No counterexample. 518 records compared, 0 mismatches."}
+{"id": "9b0a59e071e04e2d", "ts": "2026-11-30T11:20:49+00:00", "item_id": "it_a39d25ba", "kind": "verdict", "status": null, "text": "pass"}
+{"id": "8b62b0dcc5b09c42", "ts": "2026-11-30T11:20:50+00:00", "item_id": "it_a39d25ba", "kind": "close", "status": null, "text": "accepted"}

@@ -1,0 +1,5 @@
+{"id": "88947da8a34bb71f", "ts": "2026-11-30T11:18:26+00:00", "item_id": "it_b54981fc", "kind": "create", "status": null, "text": "Archaeologist: spec for carddemo"}
+{"id": "1208e23cd26db04f", "ts": "2026-11-30T11:18:26+00:00", "item_id": "it_b54981fc", "kind": "bind", "status": null, "text": "chat-2-1796037506-4ed97b09"}
+{"id": "59c0e827e6c1dede", "ts": "2026-11-30T11:19:02+00:00", "item_id": "it_b54981fc", "kind": "report", "status": "done", "text": "carddemo (CBACT04C): spec.json already existed and I kept it after checking it against the source. spec-check passes with 10 rules and 9 quirks, and I re-rendered requirements.md and design.md. Quirks: the last account is never rewritten, interest is truncated, high digits drop on overflow, DEFAULT group fallback, fees not implemented, type/cat hard-coded, abend leaves partial output."}
+{"id": "9a79477f5d8f456a", "ts": "2026-11-30T11:19:09+00:00", "item_id": "it_b54981fc", "kind": "verdict", "status": null, "text": "pass"}
+{"id": "8f8e43c10c7981a6", "ts": "2026-11-30T11:19:09+00:00", "item_id": "it_b54981fc", "kind": "close", "status": null, "text": "accepted"}

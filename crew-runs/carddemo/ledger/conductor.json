@@ -1,0 +1,17 @@
+{
+  "concurrency_cap": 32,
+  "created_at": "2026-11-30T11:18:23+00:00",
+  "created_total": 3,
+  "depth": 0,
+  "generation": "2bdaca52aecb1074",
+  "goal": "Resurrect carddemo into a Python 3 port that is a dead ringer for the original, proven by the Witness",
+  "goal_id": "c7a3dabd76dfb8d8",
+  "goal_items_base": 0,
+  "goal_version": 1,
+  "parent_item": null,
+  "recorded_at": "2026-11-30T11:18:23+00:00",
+  "round": 0,
+  "round_started_at": "2026-11-30T11:18:23+00:00",
+  "schema": 1,
+  "slot_key": "chat-1-1796037424"
+}
