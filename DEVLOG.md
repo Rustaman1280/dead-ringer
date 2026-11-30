@@ -211,3 +211,7 @@ Newest entries at the bottom.
   matching before a trailing newline. The naive f-string port is rejected on the first case
   (`fix('', 0)` is `'0'`). A mutation test proves the generator reaches 64-bit-overflow ints.
 - **UI:** corpse picker; labels and code highlighting follow the corpse's language.
+- **Deploy note:** on the VM, `docker compose build -q` silently skipped the build ("additional
+  privileges requested" for the host-network build), so the public site kept the old UI. The
+  plain `docker compose build --progress=plain` works; the redeploy was verified by checking the
+  served JS bundle. Both corpses and the fpformat replay run on the public URL.
