@@ -13,6 +13,9 @@ output field. The answer is either:
 
 Built for **Kiroween 2026** (category: Resurrection) with [Kiro](https://kiro.dev).
 
+**Live demo:** https://8000-agrcyge6hba4ohrdhajqtlqq4q.instabox.tech (no login) ·
+**Submission materials:** [`submission/`](submission)
+
 ## The corpse: AWS CardDemo `CBACT04C`
 
 The demo resurrects the monthly-interest batch job of
