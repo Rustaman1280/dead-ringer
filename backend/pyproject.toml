@@ -8,6 +8,7 @@ dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
     "typer>=0.15",
+    "hypothesis>=6.120",
 ]
 
 [project.scripts]
@@ -17,7 +18,6 @@ ringer = "deadringer.cli:app"
 dev = [
     "pytest>=8.3",
     "httpx>=0.28",
-    "hypothesis>=6.120",
     "ruff>=0.8",
 ]
 

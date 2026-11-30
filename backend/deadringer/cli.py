@@ -81,5 +81,28 @@ def run(
         )
 
 
+@app.command()
+def anatomy(
+    copybook: Path = typer.Argument(..., exists=True, dir_okay=False, help="Copybook file"),
+    record: str | None = typer.Option(None, help="01-level record name (default: first)"),
+    as_json: bool = typer.Option(False, "--json", help="Machine-readable output"),
+) -> None:
+    """Dissect a copybook: print the record layout Dead Ringer will generate data for."""
+    from deadringer.anatomy import AnatomyError, parse_copybook
+
+    try:
+        schema = parse_copybook(copybook.read_text(encoding="latin-1"), record=record)
+    except AnatomyError as exc:
+        _emit(as_json, {"ok": False, "error": "AnatomyError", "message": str(exc)}, str(exc))
+        raise typer.Exit(1) from exc
+    if as_json:
+        _emit(True, {"ok": True, "schema": schema.to_dict()}, "")
+        return
+    typer.secho(f"{schema.name}  ({schema.length} bytes)", bold=True)
+    typer.echo(f"{'offset':>6}  {'len':>4}  {'pic':<20}  name")
+    for f in schema.fields:
+        typer.echo(f"{f.offset:>6}  {f.length:>4}  {f.pic():<20}  {f.name}")
+
+
 if __name__ == "__main__":
     app()
