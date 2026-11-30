@@ -93,7 +93,12 @@ def _corpse_summary(c: Corpse) -> dict[str, Any]:
 
 
 def _layout(d) -> dict[str, Any]:
-    return {"name": d.name, "indexed": d.indexed is not None, **d.schema.to_dict()}
+    return {
+        **d.schema.to_dict(),
+        "record": d.schema.name,
+        "name": d.name,
+        "indexed": bool(d.indexed),
+    }
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -142,6 +147,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "output_layouts": [_layout(d) for d in c.outputs],
             "ports": _ports(c),
             "notes": notes.read_text() if notes.exists() else "",
+            # A recorded agent run exists, so "Resurrect" works even in the public demo.
+            "has_recording": c.cache_dir.is_dir() and any(c.cache_dir.glob("*.json")),
+            "public": settings.public,
         }
 
     @app.post("/api/jobs", status_code=202)

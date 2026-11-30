@@ -141,9 +141,9 @@ class IndexedFile:
     key: Key
     alternate_keys: tuple[Key, ...] = ()
 
-    def _fd(self) -> str:
+    def fd_lines(self, n: int) -> str:
         keys = sorted(
-            [("PK", self.key), *[(f"AK{i}", k) for i, k in enumerate(self.alternate_keys)]],
+            [(f"PK{n}", self.key), *[(f"AK{n}-{i}", k) for i, k in enumerate(self.alternate_keys)]],
             key=lambda kv: kv[1].offset,
         )
         lines, pos = [], 0
@@ -160,86 +160,104 @@ class IndexedFile:
             lines.append(f"           05 FILLER PIC X({self.record_length - pos}).")
         return "\n".join(lines)
 
-    def _select(self, fname: str) -> str:
+    def select_lines(self, n: int) -> str:
         alt = "".join(
-            f"\n               ALTERNATE RECORD KEY IS AK{i}"
+            f"\n               ALTERNATE RECORD KEY IS AK{n}-{i}"
             + (" WITH DUPLICATES" if k.duplicates else "")
             for i, k in enumerate(self.alternate_keys)
         )
         return (
-            f"           SELECT IX ASSIGN TO {fname}\n"
+            f"           SELECT SQ{n} ASSIGN TO SEQDUMP{n}\n"
+            f"               ORGANIZATION IS LINE SEQUENTIAL.\n"
+            f"           SELECT IX{n} ASSIGN TO IDXFILE{n}\n"
             f"               ORGANIZATION IS INDEXED ACCESS MODE IS DYNAMIC\n"
-            f"               RECORD KEY IS PK{alt}\n"
-            f"               FILE STATUS IS IX-STATUS."
+            f"               RECORD KEY IS PK{n}{alt}\n"
+            f"               FILE STATUS IS ST{n}."
         )
 
-    def utility_source(self, direction: str) -> str:
-        """COBOL source of the loader ('load': dump -> indexed) or unloader ('unload')."""
-        load = direction == "load"
-        main = (
-            """           OPEN INPUT SQ OUTPUT IX
-           IF IX-STATUS NOT = "00"
-               DISPLAY "OPEN FAILED " IX-STATUS UPON SYSERR
+
+_LOAD_PARA = """       LOAD-{n}.
+           MOVE "N" TO WS-EOF
+           OPEN INPUT SQ{n} OUTPUT IX{n}
+           IF ST{n} NOT = "00"
+               DISPLAY "OPEN FAILED {n} " ST{n} UPON SYSERR
                MOVE 12 TO RETURN-CODE
                STOP RUN
            END-IF
            PERFORM UNTIL WS-EOF = "Y"
-               READ SQ AT END MOVE "Y" TO WS-EOF
+               READ SQ{n} AT END MOVE "Y" TO WS-EOF
                    NOT AT END
-                       MOVE SQ-REC TO IX-REC
-                       WRITE IX-REC
-                       IF IX-STATUS NOT = "00"
-                           DISPLAY "DUPLICATE OR BAD KEY " IX-STATUS
+                       MOVE SQ{n}-REC TO IX{n}-REC
+                       WRITE IX{n}-REC
+                       IF ST{n} NOT = "00"
+                           DISPLAY "DUPLICATE OR BAD KEY " ST{n}
                                UPON SYSERR
                            MOVE 12 TO RETURN-CODE
                            STOP RUN
                        END-IF
                END-READ
-           END-PERFORM"""
-            if load
-            else """           OPEN INPUT IX OUTPUT SQ
-           IF IX-STATUS NOT = "00"
-               DISPLAY "OPEN FAILED " IX-STATUS UPON SYSERR
+           END-PERFORM
+           CLOSE SQ{n} IX{n}."""
+
+_UNLOAD_PARA = """       UNLOAD-{n}.
+           MOVE "N" TO WS-EOF
+           OPEN INPUT IX{n} OUTPUT SQ{n}
+           IF ST{n} NOT = "00"
+               DISPLAY "OPEN FAILED {n} " ST{n} UPON SYSERR
                MOVE 12 TO RETURN-CODE
                STOP RUN
            END-IF
            PERFORM UNTIL WS-EOF = "Y"
-               READ IX NEXT AT END MOVE "Y" TO WS-EOF
+               READ IX{n} NEXT AT END MOVE "Y" TO WS-EOF
                    NOT AT END
-                       MOVE IX-REC TO SQ-REC
-                       WRITE SQ-REC
+                       MOVE IX{n}-REC TO SQ{n}-REC
+                       WRITE SQ{n}-REC
                END-READ
-           END-PERFORM"""
-        )
-        return f"""       IDENTIFICATION DIVISION.
+           END-PERFORM
+           CLOSE SQ{n} IX{n}."""
+
+
+def utility_source(specs: Sequence[IndexedFile], direction: str) -> str:
+    """One COBOL program that loads (dump -> indexed) or unloads every given file, so a run
+    costs one extra process instead of one per file. File n uses DD names SEQDUMPn and
+    IDXFILEn."""
+    para = _LOAD_PARA if direction == "load" else _UNLOAD_PARA
+    selects = "\n".join(s.select_lines(n) for n, s in enumerate(specs, 1))
+    fds = "\n".join(
+        f"       FD  SQ{n}.\n       01  SQ{n}-REC PIC X({s.record_length}).\n"
+        f"       FD  IX{n}.\n       01  IX{n}-REC.\n{s.fd_lines(n)}"
+        for n, s in enumerate(specs, 1)
+    )
+    status = "\n".join(f"       01  ST{n} PIC XX." for n in range(1, len(specs) + 1))
+    performs = "\n".join(
+        f"           PERFORM {'LOAD' if direction == 'load' else 'UNLOAD'}-{n}"
+        for n in range(1, len(specs) + 1)
+    )
+    paras = "\n".join(para.replace("{n}", str(n)) for n in range(1, len(specs) + 1))
+    return f"""       IDENTIFICATION DIVISION.
        PROGRAM-ID. RINGERIX.
        ENVIRONMENT DIVISION.
        INPUT-OUTPUT SECTION.
        FILE-CONTROL.
-           SELECT SQ ASSIGN TO SEQDUMP
-               ORGANIZATION IS LINE SEQUENTIAL.
-{self._select("IDXFILE")}
+{selects}
        DATA DIVISION.
        FILE SECTION.
-       FD  SQ.
-       01  SQ-REC PIC X({self.record_length}).
-       FD  IX.
-       01  IX-REC.
-{self._fd()}
+{fds}
        WORKING-STORAGE SECTION.
-       01  IX-STATUS PIC XX.
-       01  WS-EOF    PIC X VALUE "N".
+{status}
+       01  WS-EOF PIC X VALUE "N".
        PROCEDURE DIVISION.
-{main}
-           CLOSE SQ IX
+       MAIN-PARA.
+{performs}
            STOP RUN.
+{paras}
 """
 
 
-def _utility_binary(spec: IndexedFile, direction: str) -> Path:
+def _utility_binary(specs: Sequence[IndexedFile], direction: str) -> Path:
     src_dir = _cache_root() / "utility-src"
     src_dir.mkdir(exist_ok=True)
-    text = spec.utility_source(direction)
+    text = utility_source(specs, direction)
     src = src_dir / f"{direction}-{hashlib.sha256(text.encode()).hexdigest()[:12]}.cbl"
     if not src.exists():
         src.write_text(text)
@@ -280,6 +298,9 @@ class CobolCrypt:
         self.memory_mb = memory_mb
         self._binary: Path | None = None
 
+    def _indexed(self, names: Sequence[str]) -> list[str]:
+        return [n for n in names if n in self.indexed]
+
     def compile(self) -> Path:
         if self._binary is None or not self._binary.exists():
             self._binary = compile_cobol(
@@ -288,9 +309,10 @@ class CobolCrypt:
                 flags=self.cobc_flags,
                 label=self.source.stem,
             )
-            for spec in self.indexed.values():
-                _utility_binary(spec, "load")
-                _utility_binary(spec, "unload")
+            if loads := self._indexed(self.input_names):
+                _utility_binary([self.indexed[n] for n in loads], "load")
+            if unloads := self._indexed(self.output_names):
+                _utility_binary([self.indexed[n] for n in unloads], "unload")
         return self._binary
 
     def _exec(self, argv: list[str], work: Path, env: dict[str, str]):
@@ -304,6 +326,16 @@ class CobolCrypt:
             raise RunFailed(res.returncode, res.stderr, res.stdout)
         return res
 
+    def _utility(self, names: list[str], direction: str, work: Path, env: dict, files: dict):
+        """Run the bundled loader/unloader for `names` (one process for all files)."""
+        binary = _utility_binary([self.indexed[n] for n in names], direction)
+        dd: dict[str, str] = {}
+        for i, name in enumerate(names, 1):
+            suffix = "dump" if direction == "load" else "out.dump"
+            dd[f"DD_SEQDUMP{i}"] = str(work / f"{name}.{suffix}")
+            dd[f"DD_IDXFILE{i}"] = str(files[name])
+        self._exec([str(binary)], work, {**env, **dd})
+
     def run(self, inputs: Files) -> RunResult:
         binary = self.compile()
         unknown = set(inputs) - set(self.input_names)
@@ -316,36 +348,26 @@ class CobolCrypt:
             work = Path(tmp)
             files = {n: work / n for n in {*self.input_names, *self.output_names}}
 
+            loads = self._indexed(self.input_names)
             for fname in self.input_names:
                 data = inputs.get(fname, b"")
-                if fname in self.indexed:
-                    dump = work / f"{fname}.dump"
-                    dump.write_bytes(data)
-                    loader = _utility_binary(self.indexed[fname], "load")
-                    self._exec(
-                        [str(loader)],
-                        work,
-                        {**base_env, "DD_SEQDUMP": str(dump), "DD_IDXFILE": str(files[fname])},
-                    )
-                else:
-                    files[fname].write_bytes(data)
+                target = work / f"{fname}.dump" if fname in loads else files[fname]
+                target.write_bytes(data)
+            if loads:
+                self._utility(loads, "load", work, base_env, files)
 
             env = {**base_env, **self.env, **{f"DD_{n}": str(p) for n, p in files.items()}}
             res = self._exec([str(binary)], work, env)
 
+            unloads = [n for n in self._indexed(self.output_names) if files[n].exists()]
+            if unloads:
+                self._utility(unloads, "unload", work, base_env, files)
             outputs: dict[str, bytes] = {}
             for fname in self.output_names:
-                path = files[fname]
-                if fname in self.indexed and path.exists():
-                    dump = work / f"{fname}.out.dump"
-                    unloader = _utility_binary(self.indexed[fname], "unload")
-                    self._exec(
-                        [str(unloader)],
-                        work,
-                        {**base_env, "DD_SEQDUMP": str(dump), "DD_IDXFILE": str(path)},
-                    )
-                    outputs[fname] = dump.read_bytes()
+                if fname in unloads:
+                    outputs[fname] = (work / f"{fname}.out.dump").read_bytes()
                 else:
+                    path = files[fname]
                     outputs[fname] = path.read_bytes() if path.exists() else b""
             return RunResult(
                 outputs=outputs,

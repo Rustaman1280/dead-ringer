@@ -1,39 +1,267 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api, watchJob, type CorpseDetail, type Job, type JobEvent, type JobState, type Verdict } from "./api";
+import { Graveyard, stonesFor } from "./components/Graveyard";
+import { VerdictPanel } from "./components/VerdictPanel";
+import { SideBySide } from "./components/CodeView";
+import { Markdown } from "./components/Markdown";
 
-type Health = { status: string; version: string; mode: string };
+const RITUAL: { state: JobState; label: string; kinds: ("witness" | "resurrect")[] }[] = [
+  { state: "excavating", label: "Excavate", kinds: ["resurrect"] },
+  { state: "transcribing", label: "Exhume COBOL", kinds: ["witness", "resurrect"] },
+  { state: "exorcising", label: "Exorcise", kinds: ["resurrect"] },
+  { state: "witnessing", label: "Witness", kinds: ["witness", "resurrect"] },
+];
+
+const PORT_LABEL: Record<string, string> = {
+  cbact04c: "Reference port (written spec-first with Kiro)",
+  naive: "Naive port (a quick LLM translation)",
+};
+
+type Run = {
+  job: Job;
+  state: JobState;
+  casesRun: number;
+  records: number;
+  round: number;
+  verdict: Verdict | null;
+  error?: string;
+};
 
 export default function App() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [error, setError] = useState(false);
+  const [corpse, setCorpse] = useState<CorpseDetail | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [port, setPort] = useState<string>("");
+  const [cases, setCases] = useState(150);
+  const [seed, setSeed] = useState(0);
+  const [run, setRun] = useState<Run | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+  const unsubscribe = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    fetch("/api/health")
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then(setHealth)
-      .catch(() => setError(true));
+    api
+      .corpses()
+      .then((list) => (list.length ? api.corpse(list[0].name) : Promise.reject(new Error("no corpses"))))
+      .then((c) => {
+        setCorpse(c);
+        setPort(c.ports.find((p) => p.default)?.name ?? c.ports[0]?.name ?? "");
+        setCases(Math.min(c.cases, 300));
+        // Shareable verdicts: /?job=<id> reopens a finished (or running) job.
+        const shared = new URLSearchParams(window.location.search).get("job");
+        if (shared && /^[a-f0-9]{6,32}$/.test(shared)) {
+          api
+            .job(shared)
+            .then((job) => {
+              if (job.params.port) setPort(job.params.port);
+              setRun({
+                job,
+                state: job.state,
+                casesRun: (job.result?.verdict as Verdict | undefined)?.cases_run ?? 0,
+                records: (job.result?.verdict as Verdict | undefined)?.records_compared ?? 0,
+                round: 1,
+                verdict: (job.result?.verdict as Verdict | undefined) ?? null,
+                error: job.result?.error as string | undefined,
+              });
+            })
+            .catch(() => undefined);
+        }
+      })
+      .catch((e: Error) => setLoadError(e.message));
+    return () => unsubscribe.current?.();
   }, []);
 
-  return (
-    <main className="graveyard">
-      <header>
-        <h1>Dead Ringer</h1>
-        <p className="tagline">Proof, not translation. Dead code rises only when it behaves the same.</p>
-      </header>
+  const running = !!run && !["risen", "restless", "failed"].includes(run.state);
 
-      <section aria-labelledby="plots" className="plots">
-        <h2 id="plots">The graveyard is quiet</h2>
-        <p>No corpses have been exhumed yet.</p>
+  const onEvent = useCallback((e: JobEvent) => {
+    setRun((r) => {
+      if (!r) return r;
+      switch (e.type) {
+        case "state":
+          return { ...r, state: e.state, round: e.round ?? r.round, error: e.error ?? r.error };
+        case "progress":
+          return { ...r, casesRun: e.cases_run, records: e.records_compared, round: e.round };
+        case "verdict":
+          return { ...r, verdict: e.verdict, casesRun: e.verdict.cases_run, records: e.verdict.records_compared };
+        default:
+          return r;
+      }
+    });
+  }, []);
+
+  const start = async (kind: "witness" | "resurrect") => {
+    if (!corpse) return;
+    setStartError(null);
+    unsubscribe.current?.();
+    try {
+      const job = await api.start({ corpse: corpse.name, kind, port: kind === "witness" ? port : undefined, cases, seed });
+      window.history.replaceState(null, "", `?job=${job.id}`);
+      setRun({ job, state: job.state, casesRun: 0, records: 0, round: 1, verdict: null });
+      unsubscribe.current = watchJob(job.id, onEvent, async () => {
+        const done = await api.job(job.id);
+        setRun((r) =>
+          r && {
+            ...r,
+            job: done,
+            state: done.state,
+            verdict: (done.result?.verdict as Verdict | undefined) ?? r.verdict,
+            error: done.result?.error as string | undefined,
+          },
+        );
+      });
+    } catch (e) {
+      setStartError((e as Error).message);
+    }
+  };
+
+  const stones = useMemo(
+    () => (corpse ? stonesFor(corpse.output_layouts, run?.verdict ?? null, running) : []),
+    [corpse, run?.verdict, running],
+  );
+
+  if (loadError) {
+    return (
+      <main className="page">
+        <Header />
+        <p className="warn" role="alert">
+          The crypt keeper does not answer ({loadError}). Is the API running?
+        </p>
+      </main>
+    );
+  }
+  if (!corpse) {
+    return (
+      <main className="page">
+        <Header />
+        <p role="status">Opening the crypt…</p>
+      </main>
+    );
+  }
+
+  const selectedPort = corpse.ports.find((p) => p.name === port);
+  const portSource =
+    run?.job.kind === "resurrect" && typeof run.job.result?.port_source === "string"
+      ? run.job.result.port_source
+      : selectedPort?.source ?? "";
+  const kind = run?.job.kind ?? "witness";
+  const progress = run ? Math.min(100, Math.round((run.casesRun / Math.max(1, run.job.params.cases)) * 100)) : 0;
+
+  return (
+    <main className="page">
+      <div className="moon" aria-hidden="true" />
+      <div className="fog fog--1" aria-hidden="true" />
+      <div className="fog fog--2" aria-hidden="true" />
+      <Header />
+
+      <section className="corpse" aria-labelledby="corpse-title">
+        <p className="eyebrow">Corpse exhumed from AWS CardDemo</p>
+        <h2 id="corpse-title">{corpse.title}</h2>
+        <p>{corpse.summary}</p>
+        <p className="muted">
+          The original program runs unchanged under GnuCOBOL. Dead Ringer feeds it and the modern port the same
+          generated bank data, then compares every output field.
+        </p>
       </section>
 
-      <footer role="status" aria-live="polite">
-        {health && (
-          <span>
-            Crypt keeper awake · v{health.version} · {health.mode} mode
-          </span>
+      <section className="altar" aria-labelledby="altar-title">
+        <h2 id="altar-title">Summon the Witness</h2>
+        <fieldset disabled={running}>
+          <legend>Which port should face the Witness?</legend>
+          <div className="ports">
+            {corpse.ports.map((p) => (
+              <label key={p.name} className={`port-choice ${port === p.name ? "port-choice--on" : ""}`}>
+                <input type="radio" name="port" value={p.name} checked={port === p.name} onChange={() => setPort(p.name)} />
+                <span className="port-choice__name">{PORT_LABEL[p.name] ?? p.name}</span>
+                <span className="port-choice__summary">{p.summary}</span>
+              </label>
+            ))}
+          </div>
+          <div className="knobs">
+            <label>
+              Generated cases <output>{cases}</output>
+              <input type="range" min={20} max={300} step={10} value={cases} onChange={(e) => setCases(Number(e.target.value))} />
+            </label>
+            <label>
+              Seed
+              <input type="number" min={0} value={seed} onChange={(e) => setSeed(Math.max(0, Number(e.target.value) || 0))} />
+            </label>
+          </div>
+          <div className="actions">
+            <button className="button" onClick={() => start("witness")}>
+              {running ? "The Witness is watching…" : "Summon the Witness"}
+            </button>
+            {corpse.has_recording && (
+              <button className="button button--ghost" onClick={() => start("resurrect")}>
+                Replay the agent resurrection
+              </button>
+            )}
+          </div>
+        </fieldset>
+        {startError && (
+          <p className="warn" role="alert">
+            {startError}
+          </p>
         )}
-        {error && <span className="warn">The crypt keeper does not answer (API offline).</span>}
-        {!health && !error && <span>Listening for the crypt keeper…</span>}
+
+        {run && (
+          <div className="ritual" role="status" aria-live="polite">
+            <ol className="steps">
+              {RITUAL.filter((s) => s.kinds.includes(kind)).map((s) => {
+                const order = RITUAL.map((x) => x.state);
+                const now = order.indexOf(run.state);
+                const mine = order.indexOf(s.state);
+                const done = ["risen", "restless", "failed"].includes(run.state) || (now > mine && now >= 0);
+                return (
+                  <li key={s.state} className={run.state === s.state ? "step step--now" : done ? "step step--done" : "step"}>
+                    {s.label}
+                  </li>
+                );
+              })}
+              <li className={`step ${run.state === "risen" ? "step--risen" : run.state === "restless" || run.state === "failed" ? "step--restless" : ""}`}>
+                {run.state === "risen" ? "Risen" : run.state === "restless" ? "Restless" : run.state === "failed" ? "Failed" : "Verdict"}
+              </li>
+            </ol>
+            <div className="meter" aria-hidden="true">
+              <div className="meter__fill" style={{ width: `${run.verdict ? 100 : progress}%` }} />
+            </div>
+            <p className="counter">
+              {run.round > 1 ? `Round ${run.round} · ` : ""}
+              {run.casesRun} / {run.job.params.cases} cases · {run.records} output records compared
+            </p>
+          </div>
+        )}
+      </section>
+
+      <VerdictPanel verdict={run?.verdict ?? null} jobId={run && !running ? run.job.id : null} error={run?.error} />
+
+      <Graveyard stones={stones} casesRun={run?.casesRun ?? 0} />
+
+      <SideBySide cobol={corpse.source} port={portSource} portLabel={PORT_LABEL[port] ?? "Python 3 port"} />
+
+      {corpse.notes && (
+        <section className="notes" aria-labelledby="notes-title">
+          <h2 id="notes-title">Exhumation notes</h2>
+          <Markdown text={corpse.notes.replace(/^# .*\n/, "")} headingOffset={1} />
+        </section>
+      )}
+
+      <footer className="footer">
+        <span>
+          Dead Ringer · built with Kiro for Kiroween 2026 · {corpse.public ? "public demo (recorded agent runs)" : "local mode"}
+        </span>
+        <a href="https://github.com/Rustaman1280/dead-ringer" target="_blank" rel="noreferrer">
+          Source on GitHub
+        </a>
       </footer>
     </main>
+  );
+}
+
+function Header() {
+  return (
+    <header className="masthead">
+      <h1>
+        Dead <span>Ringer</span>
+      </h1>
+      <p className="tagline">Your legacy code is dead. Its replacement is a dead ringer. Here is the proof.</p>
+    </header>
   );
 }

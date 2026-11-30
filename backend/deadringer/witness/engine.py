@@ -194,12 +194,14 @@ def verify(
     cases: int = 200,
     seed: int = 0,
     on_progress: ProgressFn | None = None,
+    max_shrinks: int = 80,
+    shrink_seconds: float = 20.0,
 ) -> Verdict:
     """Run the differential test and return a Verdict. Same seed, same result."""
     verdict = Verdict(
         contract=contract.name, old=old.name, new=new.name, seed=seed, equivalent=True
     )
-    state: dict[str, Any] = {"failed": False, "last": None}
+    state: dict[str, Any] = {"failed": False, "last": None, "shrinks": 0, "failed_at": 0.0}
     started = time.monotonic()
 
     # Fields with zero comparisons still appear in the report.
@@ -220,6 +222,18 @@ def verify(
     @hypothesis_seed(seed)
     @given(contract.strategy())
     def prop(case: Case) -> None:
+        if state["failed"]:
+            # Shrink budget: past it, stop running programs. Hypothesis then finishes with
+            # the smallest failure found so far (it replays that one, so keep failing it).
+            over_budget = (
+                state["shrinks"] >= max_shrinks
+                or time.monotonic() - state["failed_at"] > shrink_seconds
+            )
+            if over_budget:
+                if case == state["last"][0]:
+                    raise _Diverged(state["last"][1])
+                return
+            state["shrinks"] += 1
         files = contract.encode(case)
         a = _execute(old, contract, files)
         b = _execute(new, contract, files)
@@ -240,6 +254,8 @@ def verify(
                 }
             )
         if mismatches:
+            if not state["failed"]:
+                state["failed_at"] = time.monotonic()
             state["failed"] = True
             # Hypothesis replays the minimal example last, so this ends up minimal.
             state["last"] = (case, mismatches, a, b)
@@ -268,6 +284,29 @@ def verify(
                 if found:
                     best = found
                 i -= 1
+        # Then blank/zero every field the failure does not depend on, so the counterexample
+        # shows only the values that matter (bounded, deterministic).
+        budget = 60
+        specs = {f.name: f for f in contract.inputs}
+        for fname, records in list(best[0].items()):
+            schema = specs[fname].schema
+            for i in range(len(records)):
+                for f in schema.data_fields:
+                    if budget <= 0:
+                        break
+                    current = best[0][fname][i][f.name]
+                    simple = " " * f.length if f.kind == "alnum" else Decimal(0).scaleb(-f.scale)
+                    if current == simple:
+                        continue
+                    budget -= 1
+                    rec = {**best[0][fname][i], f.name: simple}
+                    recs = [*best[0][fname][:i], rec, *best[0][fname][i + 1 :]]
+                    try:
+                        found = diverges({**best[0], fname: recs})
+                    except AnatomyError:
+                        found = None  # e.g. the simpler value breaks a key constraint
+                    if found:
+                        best = found
         case, mismatches, a, b = best
         verdict.equivalent = False
         verdict.counterexample = Counterexample(
