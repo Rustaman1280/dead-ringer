@@ -177,7 +177,7 @@ _WRITER = """\
 def test_matches_bytes_written_by_gnucobol(tmp_path):
     src = tmp_path / "writer.cbl"
     src.write_text(_WRITER)
-    out = CobolCrypt(src).run(b"").output
+    out = CobolCrypt(src, inputs=()).run({}).output
     schema = parse_copybook(
         "\n".join(line for line in _WRITER.splitlines() if " 05 " in line or " 01  R" in line)
     )

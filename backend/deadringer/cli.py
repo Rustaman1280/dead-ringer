@@ -37,28 +37,40 @@ def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
     uvicorn.run("deadringer.api:create_app", factory=True, host=host, port=port)
 
 
+def _named_paths(specs: list[str], default_name: str) -> dict[str, Path]:
+    """Parse `NAME=path` (or a bare `path`, mapped to `default_name`)."""
+    out: dict[str, Path] = {}
+    for spec in specs:
+        name, sep, path = spec.partition("=")
+        if not sep:
+            name, path = default_name, spec
+        p = Path(path)
+        if not p.is_file():
+            raise typer.BadParameter(f"{p} is not a file")
+        out[name] = p
+    return out
+
+
 @app.command()
 def run(
     source: Path = typer.Argument(..., exists=True, dir_okay=False, help="COBOL source file"),
-    input_file: Path = typer.Option(..., "--input", "-i", exists=True, dir_okay=False),
+    inputs: list[str] = typer.Option(
+        [], "--input", "-i", help="Input file as NAME=path (bare path means INFILE)"
+    ),
+    outputs: list[str] = typer.Option(["OUTFILE"], "--output", "-o", help="Output file name"),
     copy_dir: list[Path] = typer.Option([], "--copy", "-I", help="Copybook directory"),
-    input_name: str = typer.Option("INFILE", help="ASSIGN name of the input file"),
-    output_name: str = typer.Option("OUTFILE", help="ASSIGN name of the output file"),
     timeout: float = typer.Option(10.0, help="Seconds before the program is killed"),
     as_json: bool = typer.Option(False, "--json", help="Machine-readable output"),
 ) -> None:
-    """Run a COBOL program in the crypt and print its output file."""
+    """Run a sequential-file COBOL program in the crypt and print its output files."""
     from deadringer.crypt import CobolCrypt, CryptError
 
+    paths = _named_paths(inputs, "INFILE")
     crypt = CobolCrypt(
-        source,
-        input_name=input_name,
-        output_name=output_name,
-        copy_dirs=copy_dir,
-        timeout_s=timeout,
+        source, inputs=list(paths), outputs=outputs, copy_dirs=copy_dir, timeout_s=timeout
     )
     try:
-        res = crypt.run(input_file.read_bytes())
+        res = crypt.run({n: p.read_bytes() for n, p in paths.items()})
     except CryptError as exc:
         _emit(as_json, {"ok": False, "error": type(exc).__name__, "message": str(exc)}, str(exc))
         raise typer.Exit(1) from exc
@@ -67,13 +79,16 @@ def run(
         "crypt": crypt.name,
         "duration_s": round(res.duration_s, 4),
         "isolation": res.isolation,
-        "output": res.output.decode("latin-1"),
+        "outputs": {n: b.decode("latin-1") for n, b in res.outputs.items()},
         "stdout": res.stdout,
     }
     if as_json:
         _emit(True, payload, "")
     else:
-        sys.stdout.write(res.output.decode("latin-1"))
+        for n, b in res.outputs.items():
+            if len(res.outputs) > 1:
+                typer.secho(f"== {n}", fg="cyan")
+            sys.stdout.write(b.decode("latin-1"))
         typer.secho(
             f"[{crypt.name}] {res.duration_s * 1000:.0f} ms, network isolation: {res.isolation}",
             err=True,
