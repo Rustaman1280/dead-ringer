@@ -78,7 +78,10 @@ Each worker's shell is allow-listed to the `ringer` commands it needs. Outputs l
 `crew-runs/<corpse>/` (spec, one folder per round with port and verdict, summary).
 
 1. Install [Kiro Crew](https://kiro.dev) and log in to Kiro CLI (`kiro-cli login`).
-2. Check the specs: `kirocrew agent validate .kiro/agents`
+2. Install the crew as user-level agents: `python3 scripts/install-crew-agents.py`.
+   Kiro Crew does not trust agents that exist only in a cloned repo, so it strips their MCP
+   servers (the work ledger). The script copies `.kiro/agents/` to `~/.kiro/agents/` with
+   absolute paths. Run it again after editing the specs; `--remove` uninstalls.
 3. In the Crew dashboard, open a chat in this repository with agent **`ringer-conductor`** and
    send: `Resurrect corpses/carddemo`. Watch the items move on the Board.
 

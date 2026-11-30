@@ -140,3 +140,13 @@ Newest entries at the bottom.
   the servers through `sh -c` and resolve `kirocrew` from PATH, falling back to the installer's
   default `$HOME/.kiro/crew-venv/bin/kirocrew`. Verified both servers start with a minimal PATH
   and expose `work_ledger_record` and `work_dispatch`.
+
+- **Third Crew problem (root cause):** still no ledger tools. Reading the installed Kiro Crew
+  source showed that an agent declared only in a project checkout is untrusted: when it is
+  projected onto KAS, only `name`, `description`, `prompt`, `tools`, `excludedTools` and
+  `model` are kept, and `mcpServers`, `allowedTools` and `permissions` are dropped, because a
+  cloned repo must not be able to launch commands. That is a sensible security rule, so we
+  work with it: `scripts/install-crew-agents.py` copies `.kiro/agents/` (still the source of
+  truth in the repo) to user-level `~/.kiro/agents/`, with an absolute prompt path and the
+  absolute `kirocrew` path. Installing is an explicit, reversible user action (`--remove`).
+  `kirocrew agent validate ~/.kiro/agents`: 0 problems.
