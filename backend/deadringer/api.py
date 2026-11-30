@@ -18,6 +18,7 @@ import json
 import re
 import time
 from collections import defaultdict, deque
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
@@ -103,9 +104,15 @@ def _layout(d) -> dict[str, Any]:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
-    app = FastAPI(title="Dead Ringer", version=__version__)
     store = JobStore(settings.data_dir / "jobs.sqlite3")
     runner = JobRunner(store, workers=settings.workers)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        yield
+        runner.shutdown()
+
+    app = FastAPI(title="Dead Ringer", version=__version__, lifespan=lifespan)
     limiter = RateLimiter(settings.jobs_per_minute_per_client)
     app.state.store = store
     app.state.runner = runner
@@ -118,10 +125,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not found:
             raise HTTPException(404, f"no corpse named {name!r}")
         return found
-
-    @app.on_event("shutdown")
-    def _shutdown() -> None:
-        runner.shutdown()
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
@@ -218,11 +221,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     last = seq
                     kind = data.get("type", "message")
                     yield f"id: {seq}\nevent: {kind}\ndata: {json.dumps(data)}\n\n"
-                    if data.get("type") == "state" and data.get("state") in TERMINAL:
-                        job = store.get(job_id)
-                        if job and job.state in TERMINAL:
-                            yield f"event: end\ndata: {json.dumps({'state': job.state})}\n\n"
-                            return
+                job = store.get(job_id)
+                if job and job.finished is not None and not store.events_after(job_id, last):
+                    yield f"event: end\ndata: {json.dumps({'state': job.state})}\n\n"
+                    return
                 if not events:
                     idle += 0.25
                     if idle >= 15:  # keep proxies from closing the connection

@@ -134,7 +134,9 @@ class JobStore:
                 "INSERT INTO events VALUES (?,?,?,?)",
                 (job_id, seq, time.time(), json.dumps(data, default=str)),
             )
-            if data.get("type") == "state":
+            # Terminal states are only set by finish(), together with the result, so a reader
+            # never sees a finished job without its result.
+            if data.get("type") == "state" and data.get("state") not in TERMINAL:
                 self._db.execute("UPDATE jobs SET state=? WHERE id=?", (data["state"], job_id))
         return seq
 
