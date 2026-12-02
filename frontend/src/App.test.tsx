@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import App from "./App";
-import { Graveyard, stonesFor } from "./components/Graveyard";
+import { Ledger, fieldRows } from "./components/Ledger";
 import { VerdictPanel } from "./components/VerdictPanel";
 import type { Layout, Verdict } from "./api";
 
@@ -44,25 +44,24 @@ function verdict(over: Partial<Verdict>): Verdict {
   };
 }
 
-it("shows one tombstone per data field and none for FILLER", () => {
-  render(<Graveyard stones={stonesFor(layouts, null, false)} casesRun={0} />);
-  expect(screen.getAllByRole("listitem")).toHaveLength(2);
-  expect(screen.getByLabelText(/TRAN-AMT: awaiting the witness/)).toBeTruthy();
+it("lists one row per data field and none for FILLER", () => {
+  render(<Ledger rows={fieldRows(layouts, null, false)} />);
+  expect(screen.getAllByRole("row")).toHaveLength(3); // header + 2 fields
+  expect(screen.getByRole("rowheader", { name: "TRAN-AMT" })).toBeTruthy();
+  expect(screen.queryByText("FILLER")).toBeNull();
 });
 
-it("risen verdict raises every compared stone", () => {
+it("an equivalent verdict marks every compared field as a match", () => {
   const v = verdict({
     equivalent: true,
     counterexample: null,
     fields: { "TRANSACT.TRAN-AMT": { compared: 5, mismatched: 0 }, "TRANSACT.TRAN-ID": { compared: 5, mismatched: 0 } },
   });
-  const stones = stonesFor(layouts, v, false);
-  expect(stones.map((s) => s.state)).toEqual(["risen", "risen"]);
+  expect(fieldRows(layouts, v, false).map((r) => r.state)).toEqual(["match", "match"]);
 });
 
-it("restless verdict cracks only the diverging field", () => {
-  const stones = stonesFor(layouts, verdict({}), false);
-  expect(stones.map((s) => s.state)).toEqual(["restless", "uneasy"]);
+it("a differing verdict flags only the diverging field", () => {
+  expect(fieldRows(layouts, verdict({}), false).map((r) => r.state)).toEqual(["differs", "unproven"]);
 });
 
 it("verdict panel shows the legacy and port values side by side", () => {
@@ -70,7 +69,7 @@ it("verdict panel shows the legacy and port values side by side", () => {
   const row = screen.getByText("TRANSACT[0].TRAN-AMT").closest("tr")!;
   expect(within(row).getByText("23.73")).toBeTruthy();
   expect(within(row).getByText("23.74")).toBeTruthy();
-  expect(screen.getByRole("link", { name: /death certificate/ }).getAttribute("href")).toBe(
+  expect(screen.getByRole("link", { name: /Open the Report/ }).getAttribute("href")).toBe(
     "/api/jobs/abc/certificate?format=html",
   );
 });
@@ -108,8 +107,8 @@ it("app loads the corpse and offers both ports", async () => {
     new Response(JSON.stringify(String(url).endsWith("/api/corpses") ? [detail] : detail)),
   );
   render(<App />);
-  expect(await screen.findByRole("heading", { name: /CardDemo interest/ })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: /CardDemo interest calculation/ })).toBeTruthy();
   expect(screen.getAllByRole("radio")).toHaveLength(2);
-  expect(screen.getByRole("button", { name: "Summon the Witness" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: /Replay the agent/ })).toBeNull();
+  expect(screen.getByRole("button", { name: "Run the Witness" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Replay Agent Run/ })).toBeNull();
 });

@@ -258,3 +258,29 @@ Newest entries at the bottom.
   field notes. Fonts are self-hosted (Cormorant Garamond, Inter, JetBrains Mono), no third-party
   requests. Contrast stays at WCAG AA, controls work by keyboard, motion respects
   `prefers-reduced-motion`. Component tests unchanged and passing.
+
+## 2026-11-30 · Second redesign: formal verification report, guided by design skills
+
+- **Why:** the first redesign was judged "AI slop". Instead of guessing, the most-installed
+  design skills on skills.sh (found with `npx skills find`) were read and used as a checklist:
+  `anthropics/skills@frontend-design`, `pbakaus/impeccable` (craft floor), `leonxlnx/taste-skill`
+  and `vercel-labs/agent-skills@web-design-guidelines`. The old page hit most of their listed
+  tells: near-black with one acid-green accent, tracked all-caps eyebrows above every heading,
+  one italic coloured word in the headline, middle-dot meta strings, a hero-stats strip,
+  monospace as decoration, glow instead of shadow, motion everywhere, and the product not visible
+  in the first viewport.
+- **Kiro skills:** `frontend-design` and `web-design-guidelines` are installed for Kiro in
+  `.kiro/skills/` (via `npx skills add ... -a kiro-cli`, pinned in `skills-lock.json`; reviewed:
+  Markdown only, no scripts), so Kiro applies them to future UI work in this repo.
+- **Direction:** a verification report for modernization teams. Cool paper ground and ink;
+  colour only carries meaning (green = match, red = differs, blue = link); IBM Plex Serif/Sans/
+  Mono, chosen because IBM is the mainframe's own house, mono only for code and data. The
+  first viewport shows the product: the Witness bench with corpse tabs, port choices, run
+  controls and the verdict with the minimal counterexample. Tombstones became a field ledger
+  table with tabular numerals. One motion only (progress). Removed: moon, fog, skyline, stamps,
+  heart monitor.
+- **Guidelines applied:** skip link, visible focus, `text-wrap: balance`, tabular numerals,
+  `Intl.NumberFormat`, `translate="no"` on identifiers, `theme-color`, safe-area padding,
+  `touch-action: manipulation`, `overscroll-behavior`, no `transition: all`, reduced motion,
+  errors that say what to do next, title-case action labels. Checked by screenshots at 1440 px
+  and 390 px; component tests updated (6 passing).

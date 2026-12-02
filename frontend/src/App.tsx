@@ -9,40 +9,35 @@ import {
   type JobState,
   type Verdict,
 } from "./api";
-import { Graveyard, stonesFor } from "./components/Graveyard";
+import { Ledger, fieldRows } from "./components/Ledger";
 import { VerdictPanel } from "./components/VerdictPanel";
 import { SideBySide } from "./components/CodeView";
 import { Markdown } from "./components/Markdown";
-import { Monitor } from "./components/Monitor";
-import { Skyline } from "./components/Skyline";
 
 const REPO = "https://github.com/Rustaman1280/dead-ringer";
+const TERMINAL: JobState[] = ["risen", "restless", "failed"];
+const fmt = new Intl.NumberFormat("en-US");
 
-const RITUAL: { state: JobState; label: string; kinds: ("witness" | "resurrect")[] }[] = [
-  { state: "excavating", label: "Excavate", kinds: ["resurrect"] },
-  { state: "transcribing", label: "Exhume", kinds: ["witness", "resurrect"] },
-  { state: "exorcising", label: "Exorcise", kinds: ["resurrect"] },
-  { state: "witnessing", label: "Witness", kinds: ["witness", "resurrect"] },
+const STAGES: { state: JobState; label: string; kinds: ("witness" | "resurrect")[] }[] = [
+  { state: "excavating", label: "Spec", kinds: ["resurrect"] },
+  { state: "transcribing", label: "Load original", kinds: ["witness", "resurrect"] },
+  { state: "exorcising", label: "Write port", kinds: ["resurrect"] },
+  { state: "witnessing", label: "Compare", kinds: ["witness", "resurrect"] },
 ];
 
-type PortInfo = { label: string; tag: string; tone: "ecto" | "bone" | "ember"; blurb: string };
-const PORTS: Record<string, PortInfo> = {
-  agent: {
-    label: "Agent port",
-    tag: "Agents",
-    tone: "ecto",
-    blurb: "Written by the Archaeologist and Exorcist agents from the original source, with Kiro CLI as the model.",
-  },
-  cbact04c: { label: "Hand port", tag: "Hand", tone: "bone", blurb: "Written spec-first with Kiro, line by line." },
-  reference: { label: "Hand port", tag: "Hand", tone: "bone", blurb: "Written spec-first with Kiro, line by line." },
-  naive: { label: "Naive port", tag: "Trap", tone: "ember", blurb: "The quick translation that looks right." },
+const PORTS: Record<string, { label: string; blurb: string }> = {
+  agent: { label: "Agent port", blurb: "Written by the Archaeologist and Exorcist agents, with Kiro CLI as the model." },
+  cbact04c: { label: "Hand port", blurb: "Written spec-first with Kiro." },
+  reference: { label: "Hand port", blurb: "Written spec-first with Kiro." },
+  naive: { label: "Naive port", blurb: "A quick translation that looks right but is not." },
 };
 const PORT_ORDER = ["agent", "cbact04c", "reference", "naive"];
-const rank = (name: string) => (PORT_ORDER.includes(name) ? PORT_ORDER.indexOf(name) : PORT_ORDER.length);
+const rank = (n: string) => (PORT_ORDER.includes(n) ? PORT_ORDER.indexOf(n) : PORT_ORDER.length);
+const portInfo = (n: string) => PORTS[n] ?? { label: n, blurb: "" };
 
-const LANGUAGE: Record<string, { name: string; runtime: string; code: "cobol" | "python"; era: string }> = {
-  cobol: { name: "COBOL", runtime: "GnuCOBOL", code: "cobol", era: "Mainframe batch job" },
-  python2: { name: "Python 2", runtime: "a real Python 2.7.18", code: "python", era: "Deleted in Python 3.0" },
+const LANGUAGE: Record<string, { name: string; runtime: string; code: "cobol" | "python" }> = {
+  cobol: { name: "COBOL", runtime: "GnuCOBOL", code: "cobol" },
+  python2: { name: "Python 2", runtime: "Python 2.7.18", code: "python" },
 };
 
 type Run = {
@@ -55,13 +50,11 @@ type Run = {
   error?: string;
 };
 
-const TERMINAL: JobState[] = ["risen", "restless", "failed"];
-
 export default function App() {
   const [corpses, setCorpses] = useState<CorpseSummary[]>([]);
   const [corpse, setCorpse] = useState<CorpseDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [port, setPort] = useState<string>("");
+  const [port, setPort] = useState("");
   const [cases, setCases] = useState(150);
   const [seed, setSeed] = useState(0);
   const [run, setRun] = useState<Run | null>(null);
@@ -85,9 +78,8 @@ export default function App() {
     api
       .corpses()
       .then(async (list) => {
-        if (!list.length) throw new Error("no corpses");
+        if (!list.length) throw new Error("no legacy programs are configured");
         setCorpses(list);
-        // Shareable verdicts: /?job=<id> reopens a finished (or running) job on its corpse.
         if (shared && /^[a-f0-9]{6,32}$/.test(shared)) {
           const job = await api.job(shared).catch(() => null);
           if (job) {
@@ -153,223 +145,254 @@ export default function App() {
         );
       });
     } catch (e) {
-      setStartError((e as Error).message);
+      setStartError(`Could not start the run: ${(e as Error).message}. Wait a minute and try again.`);
     }
   };
 
-  const stones = useMemo(
-    () => (corpse ? stonesFor(corpse.output_layouts, run?.verdict ?? null, running) : []),
+  const rows = useMemo(
+    () => (corpse ? fieldRows(corpse.output_layouts, run?.verdict ?? null, running) : []),
     [corpse, run?.verdict, running],
   );
 
-  if (loadError) {
+  if (loadError || !corpse) {
     return (
       <Shell>
-        <section className="section">
-          <p className="warn" role="alert">
-            The crypt keeper does not answer ({loadError}). Is the API running?
-          </p>
-        </section>
-      </Shell>
-    );
-  }
-  if (!corpse) {
-    return (
-      <Shell>
-        <section className="section">
-          <p role="status">Opening the crypt…</p>
-        </section>
+        <div className="wrap status-page">
+          {loadError ? (
+            <p role="alert">The service did not respond ({loadError}). Reload the page in a moment.</p>
+          ) : (
+            <p role="status">Loading…</p>
+          )}
+        </div>
       </Shell>
     );
   }
 
   const lang = LANGUAGE[corpse.language] ?? LANGUAGE.cobol;
-  const selectedPort = corpse.ports.find((p) => p.name === port);
+  const selected = corpse.ports.find((p) => p.name === port);
   const portSource =
     run?.job.kind === "resurrect" && typeof run.job.result?.port_source === "string"
       ? run.job.result.port_source
-      : (selectedPort?.source ?? "");
+      : (selected?.source ?? "");
   const kind = run?.job.kind ?? "witness";
   const total = run?.job.params.cases ?? cases;
-  const monitorDetail = run
-    ? `${run.round > 1 ? `round ${run.round} · ` : ""}${run.casesRun} / ${total} cases · ${run.records} records`
-    : `${cases} cases ready · seed ${seed}`;
-  const portInfo = (name: string): PortInfo =>
-    PORTS[name] ?? { label: name, tag: "Port", tone: "bone", blurb: "" };
+  const progress = run ? (run.verdict ? 100 : Math.min(100, Math.round((run.casesRun / Math.max(1, total)) * 100))) : 0;
 
   return (
     <Shell>
-      <Hero corpses={corpses} />
-
-      <section id="ritual" className="section" aria-labelledby="ritual-title">
-        <div className="section-head">
-          <p className="kicker">The ritual</p>
-          <h2 id="ritual-title">Choose a grave, then summon the Witness</h2>
-          <p className="sub">
-            The original {lang.name} code runs unchanged under {lang.runtime}. The Witness feeds it and the port the same
-            generated inputs and compares every output field.
+      <section className="wrap intro" aria-labelledby="title">
+        <div className="intro__copy">
+          <h1 id="title">Prove a rewrite behaves exactly like the legacy code.</h1>
+          <p className="lead">
+            Dead Ringer runs the unchanged original and its Python&nbsp;3 replacement on the same generated inputs and
+            compares every output field. You get a certificate anyone can reproduce, or the smallest input where the two
+            disagree.
           </p>
+          <dl className="facts">
+            <div>
+              <dt>Legacy code</dt>
+              <dd>AWS CardDemo COBOL and the Python&nbsp;2 module fpformat</dd>
+            </div>
+            <div>
+              <dt>Source changes</dt>
+              <dd>None. Tests check the original files' hashes.</dd>
+            </div>
+            <div>
+              <dt>Agent ports</dt>
+              <dd>Both proven equivalent in the first round</dd>
+            </div>
+          </dl>
         </div>
 
-        <div className="stage">
-          <nav className="graves" aria-label="Choose a corpse">
-            {corpses.map((c) => {
-              const l = LANGUAGE[c.language] ?? LANGUAGE.cobol;
-              const on = c.name === corpse.name;
-              return (
+        <div className="bench" id="witness">
+          <div className="bench__bar">
+            <div className="tabs" role="group" aria-label="Legacy program">
+              {corpses.map((c) => (
                 <button
                   key={c.name}
-                  className={`grave ${on ? "grave--on" : ""}`}
-                  aria-pressed={on}
+                  type="button"
+                  className="tab"
+                  aria-pressed={c.name === corpse.name}
                   disabled={running}
                   onClick={() => {
                     window.history.replaceState(null, "", `?corpse=${c.name}`);
                     openCorpse(c.name).catch((e: Error) => setStartError(e.message));
                   }}
                 >
-                  <span className="grave__lang">{l.name}</span>
-                  <span className="grave__title">{c.title}</span>
-                  <span className="grave__era">{l.era}</span>
+                  <span className="tab__lang">{(LANGUAGE[c.language] ?? LANGUAGE.cobol).name}</span>
+                  <span className="tab__name">{c.title.split(":")[0].replace(/ \(.*\)$/, "")}</span>
                 </button>
-              );
-            })}
-          </nav>
-
-          <div className="altar">
-            <div className="altar__corpse">
-              <p className="eyebrow">Exhumed from {corpse.origin || "the past"}</p>
-              <h3 id="corpse-title">{corpse.title}</h3>
-              <Markdown text={corpse.summary} headingOffset={3} />
+              ))}
             </div>
+          </div>
 
-            <fieldset disabled={running}>
-              <legend>Which port faces the Witness?</legend>
-              <div className="ports">
-                {[...corpse.ports]
-                  .sort((a, b) => rank(a.name) - rank(b.name))
-                  .map((p) => {
-                    const info = portInfo(p.name);
-                    return (
-                      <label key={p.name} className={`port ${port === p.name ? "port--on" : ""}`}>
-                        <input
-                          type="radio"
-                          name="port"
-                          value={p.name}
-                          checked={port === p.name}
-                          onChange={() => setPort(p.name)}
-                        />
-                        <span className={`tag tag--${info.tone}`}>{info.tag}</span>
-                        <span className="port__name">{info.label}</span>
-                        <span className="port__blurb">{info.blurb || p.summary}</span>
-                      </label>
-                    );
-                  })}
-              </div>
+          <div className="bench__body">
+            <h2 className="bench__title">{corpse.title}</h2>
+            <Markdown text={corpse.summary} headingOffset={3} />
 
-              <div className="controls">
-                <label className="control">
-                  <span>
-                    Generated cases <output>{cases}</output>
-                  </span>
-                  <input type="range" min={20} max={300} step={10} value={cases} onChange={(e) => setCases(Number(e.target.value))} />
-                </label>
-                <label className="control control--seed">
-                  <span>Seed</span>
-                  <input type="number" min={0} value={seed} onChange={(e) => setSeed(Math.max(0, Number(e.target.value) || 0))} />
-                </label>
-                <div className="actions">
-                  <button className="btn btn--primary" onClick={() => start("witness")}>
-                    {running ? "The Witness is watching…" : "Summon the Witness"}
-                  </button>
-                  {corpse.has_recording && (
-                    <button className="btn btn--ghost" onClick={() => start("resurrect")}>
-                      Replay the agent resurrection
-                    </button>
-                  )}
-                </div>
-              </div>
+            <fieldset className="choices" disabled={running}>
+              <legend>Port to test</legend>
+              {[...corpse.ports]
+                .sort((a, b) => rank(a.name) - rank(b.name))
+                .map((p) => (
+                  <label key={p.name} className="choice">
+                    <input type="radio" name="port" value={p.name} checked={port === p.name} onChange={() => setPort(p.name)} />
+                    <span className="choice__text">
+                      <span className="choice__name">{portInfo(p.name).label}</span>
+                      <span className="choice__blurb">{portInfo(p.name).blurb || p.summary}</span>
+                    </span>
+                  </label>
+                ))}
             </fieldset>
+
+            <div className="runbar">
+              <label className="field">
+                <span>Cases</span>
+                <select name="cases" value={cases} disabled={running} onChange={(e) => setCases(Number(e.target.value))}>
+                  {[50, 100, 150, 300].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Seed</span>
+                <input
+                  name="seed"
+                  type="number"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  min={0}
+                  value={seed}
+                  disabled={running}
+                  onChange={(e) => setSeed(Math.max(0, Number(e.target.value) || 0))}
+                />
+              </label>
+              <div className="runbar__actions">
+                {corpse.has_recording && (
+                  <button type="button" className="btn btn--secondary" disabled={running} onClick={() => start("resurrect")}>
+                    Replay Agent Run
+                  </button>
+                )}
+                <button type="button" className="btn btn--primary" disabled={running} onClick={() => start("witness")}>
+                  {running ? "Comparing…" : "Run the Witness"}
+                </button>
+              </div>
+            </div>
             {startError && (
-              <p className="warn" role="alert">
+              <p className="error" role="alert">
                 {startError}
               </p>
             )}
 
-            <div role="status" aria-live="polite">
-              <Monitor state={run?.state ?? null} label={`Witness · seed ${run?.job.params.seed ?? seed}`} detail={monitorDetail} />
-              {run && (
-                <ol className="steps">
-                  {RITUAL.filter((s) => s.kinds.includes(kind)).map((s) => {
-                    const order = RITUAL.map((x) => x.state);
-                    const now = order.indexOf(run.state);
-                    const mine = order.indexOf(s.state);
-                    const done = TERMINAL.includes(run.state) || (now > mine && now >= 0);
-                    return (
-                      <li key={s.state} className={run.state === s.state ? "step step--now" : done ? "step step--done" : "step"}>
-                        {s.label}
-                      </li>
-                    );
-                  })}
-                  <li
-                    className={`step ${run.state === "risen" ? "step--risen" : run.state === "restless" || run.state === "failed" ? "step--restless" : ""}`}
-                  >
-                    {run.state === "risen" ? "Risen" : run.state === "restless" ? "Restless" : run.state === "failed" ? "Failed" : "Verdict"}
-                  </li>
-                </ol>
+            <div className="progress" role="status" aria-live="polite">
+              {run ? (
+                <>
+                  <ol className="stages">
+                    {STAGES.filter((s) => s.kinds.includes(kind)).map((s) => {
+                      const order = STAGES.map((x) => x.state);
+                      const now = order.indexOf(run.state);
+                      const mine = order.indexOf(s.state);
+                      const done = TERMINAL.includes(run.state) || (now > mine && now >= 0);
+                      return (
+                        <li key={s.state} className={run.state === s.state ? "is-now" : done ? "is-done" : ""}>
+                          {s.label}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <div className="meter" aria-hidden="true">
+                    <span style={{ transform: `scaleX(${progress / 100})` }} />
+                  </div>
+                  <p className="progress__text">
+                    {run.round > 1 ? `Round ${run.round}. ` : ""}
+                    {fmt.format(run.casesRun)} of {fmt.format(total)} cases, {fmt.format(run.records)} output records compared
+                  </p>
+                </>
+              ) : (
+                <p className="progress__text">
+                  The original runs under {lang.runtime}. Both programs receive the same {cases} generated cases.
+                </p>
               )}
             </div>
           </div>
+
+          <VerdictPanel verdict={run?.verdict ?? null} jobId={run && !running ? run.job.id : null} error={run?.error} />
         </div>
       </section>
 
-      <section className="section section--report" aria-labelledby="report-title">
-        <div className="section-head">
-          <p className="kicker">The coroner's report</p>
-          <h2 id="report-title">A certificate, or the input that proves it wrong</h2>
+      <section className="wrap band" aria-labelledby="fields-title">
+        <div className="band__head">
+          <h2 id="fields-title">Every output field, compared</h2>
+          <p>
+            A port is equivalent only if every field of every output record matches the original on every generated case.
+          </p>
         </div>
-        <VerdictPanel verdict={run?.verdict ?? null} jobId={run && !running ? run.job.id : null} error={run?.error} />
+        <Ledger rows={rows} />
       </section>
 
-      <div className="section">
-        <Graveyard stones={stones} casesRun={run?.casesRun ?? 0} />
-      </div>
-
-      <div className="section">
+      <section className="wrap band" aria-labelledby="code-title">
+        <div className="band__head">
+          <h2 id="code-title">The original and the port</h2>
+          <p>The legacy source is shown exactly as it runs. The port is the file the Witness tested.</p>
+        </div>
         <SideBySide
           cobol={corpse.source}
           lang={lang.code}
           originalLabel={`Original ${lang.name}, unchanged`}
           port={portSource}
-          portLabel={`${portInfo(port).label} (Python 3)`}
+          portLabel={`${portInfo(port).label}, Python 3`}
         />
-      </div>
+      </section>
 
-      <HowItWorks />
+      <section className="wrap band" id="method" aria-labelledby="method-title">
+        <div className="band__head">
+          <h2 id="method-title">How a port is raised and proven</h2>
+          <p>
+            The same three steps run in this app and as a Kiro Crew app, where a conductor dispatches each agent through the
+            work ledger.
+          </p>
+        </div>
+        <ol className="method">
+          <li>
+            <h3>Archaeologist</h3>
+            <p>Reads the legacy source and writes a Kiro spec. Every rule cites the paragraph or function it comes from.</p>
+          </li>
+          <li>
+            <h3>Exorcist</h3>
+            <p>Writes the Python 3 port from the spec, under the same semantics rules that guide Kiro while developing.</p>
+          </li>
+          <li>
+            <h3>Witness</h3>
+            <p>Compares both programs field by field. A difference goes back to the Exorcist with the minimal input.</p>
+          </li>
+        </ol>
+      </section>
 
       {(corpse.spec || corpse.notes) && (
-        <section className="section" aria-labelledby="dig-title">
-          <div className="section-head">
-            <p className="kicker">Field notes</p>
-            <h2 id="dig-title">What the dig turned up</h2>
+        <section className="wrap band" aria-labelledby="docs-title">
+          <div className="band__head">
+            <h2 id="docs-title">Documents</h2>
+            <p>The spec the Archaeologist wrote, and the notes on how this program runs unchanged.</p>
           </div>
-          <div className="notes-grid">
+          <div className="docs">
             {corpse.spec && (
-              <details className="note-card">
+              <details className="doc">
                 <summary>
-                  <span className="note-card__title">The Archaeologist's spec</span>
-                  <span className="note-card__sub">
-                    Written by the agent from the {lang.name} source alone. Every rule cites the{" "}
-                    {lang.code === "cobol" ? "paragraph" : "function"} it came from.
+                  <span className="doc__title">Archaeologist spec</span>
+                  <span className="doc__sub">
+                    Written from the {lang.name} source alone. Rules cite their {lang.code === "cobol" ? "paragraph" : "function"}.
                   </span>
                 </summary>
                 <Markdown text={corpse.spec.replace(/^# .*\n/, "")} headingOffset={2} />
               </details>
             )}
             {corpse.notes && (
-              <details className="note-card">
+              <details className="doc">
                 <summary>
-                  <span className="note-card__title">Exhumation notes</span>
-                  <span className="note-card__sub">How the corpse runs unchanged, and the quirks found on the way.</span>
+                  <span className="doc__title">Exhumation notes</span>
+                  <span className="doc__sub">Adapters, data, and the legacy behaviour a port must keep.</span>
                 </summary>
                 <Markdown text={corpse.notes.replace(/^# .*\n/, "")} headingOffset={2} />
               </details>
@@ -378,14 +401,12 @@ export default function App() {
         </section>
       )}
 
-      <footer className="footer">
-        <div>
-          <strong>Dead Ringer</strong> · built with Kiro for Kiroween 2026 ·{" "}
-          {corpse.public ? "public demo, agent runs replayed from recordings" : "local mode"}
-        </div>
-        <a href={REPO} target="_blank" rel="noreferrer">
-          Source on GitHub
-        </a>
+      <footer className="wrap footer">
+        <p>
+          Dead Ringer was built with Kiro for Kiroween 2026.{" "}
+          {corpse.public ? "Agent runs on this site replay recorded model answers." : "Running in local mode."}
+        </p>
+        <a href={REPO}>Source code on GitHub</a>
       </footer>
     </Shell>
   );
@@ -393,134 +414,28 @@ export default function App() {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="shell">
-      <header className="nav">
-        <a className="nav__brand" href="/">
-          Dead <span>Ringer</span>
-        </a>
-        <nav aria-label="Sections">
-          <a href="#ritual">Witness</a>
-          <a href="#how">How it works</a>
-          <a href={REPO} target="_blank" rel="noreferrer">
-            GitHub
+    <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <header className="masthead">
+        <div className="wrap masthead__inner">
+          <a className="brand" href="/" translate="no">
+            <svg viewBox="0 0 22 22" width="22" height="22" fill="none" aria-hidden="true">
+              <path d="M4 20V9a7 7 0 0 1 14 0v11" />
+              <path d="M8 13l2.4 2.4L15 10.8" />
+              <path d="M2 20h18" />
+            </svg>
+            Dead Ringer
           </a>
-        </nav>
+          <nav aria-label="Primary">
+            <a href="#witness">Witness</a>
+            <a href="#method">Method</a>
+            <a href={REPO}>GitHub</a>
+          </nav>
+        </div>
       </header>
-      <main>{children}</main>
-    </div>
-  );
-}
-
-function Hero({ corpses }: { corpses: CorpseSummary[] }) {
-  return (
-    <section className="hero" aria-labelledby="hero-title">
-      <div className="hero__moon" aria-hidden="true" />
-      <div className="hero__grid">
-      <div className="hero__copy">
-        <p className="kicker">Kiroween 2026 · Resurrection</p>
-        <h1 id="hero-title">
-          Bring it back.
-          <br />
-          <em>Prove</em> it's the same.
-        </h1>
-        <p className="hero__lead">
-          AI can translate your legacy code in seconds. Dead Ringer runs the dead original next to its replacement on
-          thousands of generated inputs, and shows you the proof, or the one input where they disagree.
-        </p>
-        <div className="hero__cta">
-          <a className="btn btn--primary" href="#ritual">
-            Witness a resurrection
-          </a>
-          <a className="btn btn--ghost" href="#how">
-            How it works
-          </a>
-        </div>
-      </div>
-      <figure className="proof-card" aria-label="Example verdict from a real Kiro Crew run">
-        <div className="proof-card__stamp">RISEN</div>
-        <p className="proof-card__kicker">Certificate of Resurrection</p>
-        <p className="proof-card__title">CardDemo CBACT04C</p>
-        <dl>
-          <div>
-            <dt>Original</dt>
-            <dd>COBOL, unchanged</dd>
-          </div>
-          <div>
-            <dt>Ringer</dt>
-            <dd>Python 3, by the agents</dd>
-          </div>
-          <div>
-            <dt>Cases</dt>
-            <dd>150 generated</dd>
-          </div>
-          <div>
-            <dt>Records</dt>
-            <dd>518 compared</dd>
-          </div>
-          <div>
-            <dt>Mismatches</dt>
-            <dd className="proof-card__zero">0</dd>
-          </div>
-        </dl>
-        <figcaption className="mono">ringer verify corpses/carddemo --seed 0</figcaption>
-      </figure>
-      </div>
-      <Skyline />
-      <dl className="stats">
-        <div>
-          <dt>{corpses.length || 2} corpses</dt>
-          <dd>AWS CardDemo COBOL and Python 2's deleted fpformat</dd>
-        </div>
-        <div>
-          <dt>Round 1</dt>
-          <dd>both raised by the agents on the first try</dd>
-        </div>
-        <div>
-          <dt>0 lines changed</dt>
-          <dd>in the legacy source, guarded by hashes</dd>
-        </div>
-      </dl>
-    </section>
-  );
-}
-
-function HowItWorks() {
-  const steps = [
-    {
-      n: "I",
-      title: "Archaeologist",
-      body: "Reads the dead code and writes a Kiro spec. Every rule cites the paragraph or function it came from, quirks included.",
-    },
-    {
-      n: "II",
-      title: "Exorcist",
-      body: "Writes the Python 3 port from the spec, under the same semantics rules that steer Kiro while developing.",
-    },
-    {
-      n: "III",
-      title: "Witness",
-      body: "Runs original and port on the same generated inputs and compares every field. A counterexample goes back to the Exorcist.",
-    },
-  ];
-  return (
-    <section id="how" className="section how" aria-labelledby="how-title">
-      <div className="section-head">
-        <p className="kicker">How it works</p>
-        <h2 id="how-title">Three agents, one rule: proof, not translation</h2>
-        <p className="sub">
-          The same loop runs in this web app and as a Kiro Crew app, where a conductor dispatches the three workers through
-          the work ledger.
-        </p>
-      </div>
-      <ol className="how__steps">
-        {steps.map((s) => (
-          <li key={s.n}>
-            <span className="how__n">{s.n}</span>
-            <h3>{s.title}</h3>
-            <p>{s.body}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
+      <main id="main">{children}</main>
+    </>
   );
 }
