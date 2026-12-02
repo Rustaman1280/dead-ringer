@@ -51,7 +51,7 @@ Requires Docker.
 
 ```bash
 docker compose up --build
-# open http://localhost:8000 and press "Summon the Witness"
+# open http://localhost:8000 and press "Run the Witness"
 ```
 
 If image downloads time out on your network, run `docker compose build` again; downloads are
@@ -127,7 +127,7 @@ flowchart LR
 | `anatomy` | Parses copybooks; byte-exact codec for DISPLAY, overpunch signs and COMP-3, cross-checked against files written by GnuCOBOL |
 | `witness` | Hypothesis strategies from the layouts (biased to rounding ties, PIC limits and signs), field-by-field comparison, shrinking plus delta debugging |
 | `agents` | Archaeologist and Exorcist prompts, shared with the Kiro Crew agents (`prompts/`) |
-| `api` / `frontend` | Jobs with live Server-Sent Events, the graveyard UI, certificates |
+| `api` / `frontend` | Jobs with live Server-Sent Events, the verification-report UI, certificates |
 
 ## Development
 

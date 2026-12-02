@@ -65,8 +65,9 @@ Ringer makes that decision visible instead of silently "fixing" it.
   shrinking plus delta debugging so counterexamples are minimal and readable.
 - **Agents:** an `LLMProvider` interface with Amazon Bedrock, a headless **Kiro CLI** provider,
   and a recording cache, so the public demo replays the real agent run without calling a model.
-- **Web app:** FastAPI jobs with live Server-Sent Events, a graveyard UI where each output
-  field is a tombstone that rises when proven, and HTML/Markdown certificates.
+- **Web app:** FastAPI jobs with live Server-Sent Events, laid out as a verification report:
+  the Witness bench (original vs port, verdict, minimal counterexample) in the first screen, a
+  table of every output field with its comparison count, and HTML/Markdown certificates.
 - **Kiro Crew app:** a conductor plus Archaeologist, Exorcist and Witness workers on the Crew
   work ledger, running the same prompts as the web app.
 
@@ -120,7 +121,7 @@ of every step is in [`DEVLOG.md`](https://github.com/Rustaman1280/dead-ringer/bl
   Kiro worked through Tasks 2 to 11 overnight unattended, committing and pushing after each.
 - **Kiro CLI** is a runtime dependency: `kiro-cli chat --no-interactive --trust-tools=` is the
   model behind the Archaeologist and Exorcist (no tools trusted, so the model can only answer).
-  Its recorded answers power the public "Replay the agent resurrection" button.
+  Its recorded answers power the public "Replay Agent Run" button.
 - **Kiro Crew** runs the same resurrection as a crew of agents on the work ledger.
 
 ### Spec-driven development
@@ -174,6 +175,13 @@ Hypothesis is the core of the product, not only of the tests:
 
 PBT found what unit tests missed: the one-cent rounding drift (937 uniform cases passed), our own
 CardDemo port's wrong field offsets (3 cases), and fpformat's `fix('', 0) == '0'`.
+
+### Skills
+
+The web app was redesigned against the most-installed design skills on skills.sh
+(`anthropics/skills@frontend-design`, `vercel-labs/agent-skills@web-design-guidelines`,
+`pbakaus/impeccable`, `leonxlnx/taste-skill`). The first two are installed for Kiro in
+`.kiro/skills/` and pinned in `skills-lock.json`, so Kiro applies them to UI work in this repo.
 
 ### Sub-agents
 

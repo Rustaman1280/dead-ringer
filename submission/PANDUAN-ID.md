@@ -38,10 +38,8 @@ Kirim paling lambat Jumat sore WIB supaya ada cadangan waktu.
 ## Checklist yang harus kamu kerjakan
 
 ### Hari ini atau besok
-- [ ] **Instabox:** pastikan sandbox tidak auto-stop atau auto-suspend. URL demo hanya hidup
-      selama sandbox menyala, dan juri menilai setelah 4 Desember.
 - [ ] Buka https://deadringer.rus.my.id dan coba kedua corpse.
-- [ ] **Rekaman Kiro Crew:** jalankan lagi `ringer-conductor` di instabox (localhost:5477)
+- [ ] **Rekaman Kiro Crew:** minta Kiro menyambungkan dashboard Crew di instabox, jalankan `ringer-conductor`
       sambil merekam layar Board. Bahan ini untuk adegan 8 di video.
 - [ ] Baca `devpost.md`. Kalau ada yang tidak kamu pahami atau tidak setuju, tanyakan ke Kiro.
 
@@ -65,7 +63,7 @@ Kirim paling lambat Jumat sore WIB supaya ada cadangan waktu.
 - [ ] Bonus: Blog dan Social (isi URL-nya).
 - [ ] URL repo: https://github.com/Rustaman1280/dead-ringer. Pastikan lisensi MIT tampil di
       bagian About.
-- [ ] URL app: link instabox di atas.
+- [ ] URL app: https://deadringer.rus.my.id
 - [ ] URL video YouTube.
 - [ ] Isi deskripsi dan write-up dari `devpost.md`.
 - [ ] **Klik Submit**, jangan cuma disimpan sebagai draft.
