@@ -288,3 +288,15 @@ Newest entries at the bottom.
   buttons and views (Run the Witness, Replay Agent Run, field table, Documents), and the Devpost
   write-up, README and Indonesian guide no longer mention the graveyard UI or the instabox demo
   URL. The write-up gains a "Skills" section for the design skills installed in `.kiro/skills/`.
+
+## 2026-11-30 · Deploy of the owner's cinematic redesign (d5927f1)
+
+- **Change (by the owner):** a frontend redesign matching the 3D demo video (Cinzel display
+  face, illustrated hero, agent portraits, parchment certificate) plus CSS in the certificate
+  page template. No API change.
+- **Checked before deploy:** frontend tests 6 passing, production build clean, backend API tests
+  8 passing, ruff clean on `certificate.py`.
+- **Deploy:** the server's previous build was kept as `frontend/dist.bak` for rollback, then
+  `git pull`, the new `dist/`, and a service restart. Verified on https://deadringer.rus.my.id:
+  the served bundle matches the new build, a CardDemo agent replay reaches risen through the SSE
+  stream, the certificate page returns 200, and the page renders at 1440 px and 390 px.
