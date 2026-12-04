@@ -284,3 +284,7 @@ Newest entries at the bottom.
   `touch-action: manipulation`, `overscroll-behavior`, no `transition: all`, reduced motion,
   errors that say what to do next, title-case action labels. Checked by screenshots at 1440 px
   and 390 px; component tests updated (6 passing).
+- **Submission materials updated to the new UI:** the video script now follows the current
+  buttons and views (Run the Witness, Replay Agent Run, field table, Documents), and the Devpost
+  write-up, README and Indonesian guide no longer mention the graveyard UI or the instabox demo
+  URL. The write-up gains a "Skills" section for the design skills installed in `.kiro/skills/`.
