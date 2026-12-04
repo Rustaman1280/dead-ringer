@@ -1,5 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "@fontsource/cinzel/600.css";
+import "@fontsource/cinzel/700.css";
 import "@fontsource/ibm-plex-serif/500.css";
 import "@fontsource/ibm-plex-serif/600.css";
 import "@fontsource/ibm-plex-sans/400.css";

@@ -13,6 +13,12 @@ import { Ledger, fieldRows } from "./components/Ledger";
 import { VerdictPanel } from "./components/VerdictPanel";
 import { SideBySide } from "./components/CodeView";
 import { Markdown } from "./components/Markdown";
+import { Ambience } from "./components/Ambience";
+import { Machines, type MachineState } from "./components/Machines";
+import heroArt from "./assets/hero-graveyard.webp";
+import agentArchaeologist from "./assets/agent-archaeologist.webp";
+import agentExorcist from "./assets/agent-exorcist.webp";
+import agentWitness from "./assets/agent-witness.webp";
 
 const REPO = "https://github.com/Rustaman1280/dead-ringer";
 const TERMINAL: JobState[] = ["risen", "restless", "failed"];
@@ -39,6 +45,27 @@ const LANGUAGE: Record<string, { name: string; runtime: string; code: "cobol" | 
   cobol: { name: "COBOL", runtime: "GnuCOBOL", code: "cobol" },
   python2: { name: "Python 2", runtime: "Python 2.7.18", code: "python" },
 };
+
+const AGENTS = [
+  {
+    name: "Archaeologist",
+    img: agentArchaeologist,
+    tone: "amber",
+    text: "Reads the legacy source and writes a Kiro spec. Every rule cites the paragraph or function it comes from.",
+  },
+  {
+    name: "Exorcist",
+    img: agentExorcist,
+    tone: "violet",
+    text: "Writes the Python 3 port from the spec, under the same semantics rules that guide Kiro while developing.",
+  },
+  {
+    name: "Witness",
+    img: agentWitness,
+    tone: "blue",
+    text: "Compares both programs field by field. A difference goes back to the Exorcist with the minimal input.",
+  },
+];
 
 type Run = {
   job: Job;
@@ -177,12 +204,31 @@ export default function App() {
   const kind = run?.job.kind ?? "witness";
   const total = run?.job.params.cases ?? cases;
   const progress = run ? (run.verdict ? 100 : Math.min(100, Math.round((run.casesRun / Math.max(1, total)) * 100))) : 0;
+  const machineState: MachineState = run?.verdict
+    ? run.verdict.equivalent
+      ? "risen"
+      : "restless"
+    : running
+      ? "running"
+      : run?.state === "failed"
+        ? "failed"
+        : "idle";
 
   return (
     <Shell>
-      <section className="wrap intro" aria-labelledby="title">
-        <div className="intro__copy">
+      <section className="hero" aria-labelledby="title">
+        <img className="hero__art" src={heroArt} alt="" aria-hidden="true" />
+        <div className="hero__shade" aria-hidden="true" />
+        <Ambience />
+        <div className="wrap hero__inner">
+          <p className="eyebrow">The legacy problem</p>
+          <p className="wordmark" translate="no">
+            Dead Ringer
+          </p>
           <h1 id="title">Prove a rewrite behaves exactly like the legacy code.</h1>
+          <p className="tagline">
+            Your legacy code is dead. Its replacement is a dead ringer. Here&rsquo;s the proof.
+          </p>
           <p className="lead">
             Dead Ringer runs the unchanged original and its Python&nbsp;3 replacement on the same generated inputs and
             compares every output field. You get a certificate anyone can reproduce, or the smallest input where the two
@@ -195,15 +241,22 @@ export default function App() {
             </div>
             <div>
               <dt>Source changes</dt>
-              <dd>None. Tests check the original files' hashes.</dd>
+              <dd>None. Tests check the original files&rsquo; hashes.</dd>
             </div>
             <div>
               <dt>Agent ports</dt>
               <dd>Both proven equivalent in the first round</dd>
             </div>
           </dl>
+          <p className="hero__cta">
+            <a className="btn btn--primary btn--big" href="#witness">
+              Enter the Witness bench
+            </a>
+          </p>
         </div>
+      </section>
 
+      <section className="wrap benchwrap" aria-label="Witness bench">
         <div className="bench" id="witness">
           <div className="bench__bar">
             <div className="tabs" role="group" aria-label="Legacy program">
@@ -227,8 +280,22 @@ export default function App() {
           </div>
 
           <div className="bench__body">
+            <p className="eyebrow eyebrow--bench">The Witness · same data, both programs, every field</p>
             <h2 className="bench__title">{corpse.title}</h2>
             <Markdown text={corpse.summary} headingOffset={3} />
+
+            <Machines
+              originalName={lang.name}
+              originalRuntime={lang.runtime}
+              program={corpse.program}
+              portName={port}
+              portLabel={portInfo(port).label}
+              casesRun={run?.casesRun ?? 0}
+              total={total}
+              records={run?.records ?? 0}
+              state={machineState}
+              duel={corpse.language === "python2"}
+            />
 
             <fieldset className="choices" disabled={running}>
               <legend>Port to test</legend>
@@ -318,7 +385,15 @@ export default function App() {
             </div>
           </div>
 
-          <VerdictPanel verdict={run?.verdict ?? null} jobId={run && !running ? run.job.id : null} error={run?.error} />
+          <VerdictPanel
+            verdict={run?.verdict ?? null}
+            jobId={run && !running ? run.job.id : null}
+            error={run?.error}
+            hashes={{
+              legacy: run?.job.result?.legacy_sha as string | undefined,
+              port: run?.job.result?.port_sha as string | undefined,
+            }}
+          />
         </div>
       </section>
 
@@ -355,18 +430,15 @@ export default function App() {
           </p>
         </div>
         <ol className="method">
-          <li>
-            <h3>Archaeologist</h3>
-            <p>Reads the legacy source and writes a Kiro spec. Every rule cites the paragraph or function it comes from.</p>
-          </li>
-          <li>
-            <h3>Exorcist</h3>
-            <p>Writes the Python 3 port from the spec, under the same semantics rules that guide Kiro while developing.</p>
-          </li>
-          <li>
-            <h3>Witness</h3>
-            <p>Compares both programs field by field. A difference goes back to the Exorcist with the minimal input.</p>
-          </li>
+          {AGENTS.map((a) => (
+            <li key={a.name} className={`agent agent--${a.tone}`}>
+              <img className="agent__img" src={a.img} alt="" aria-hidden="true" loading="lazy" />
+              <div className="agent__body">
+                <h3>The {a.name}</h3>
+                <p>{a.text}</p>
+              </div>
+            </li>
+          ))}
         </ol>
       </section>
 

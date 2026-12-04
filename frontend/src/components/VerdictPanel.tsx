@@ -1,4 +1,5 @@
 import type { Verdict } from "../api";
+import parchment from "../assets/certificate-parchment.webp";
 
 const fmt = new Intl.NumberFormat("en-US");
 
@@ -6,22 +7,24 @@ function nonBlank(record: Record<string, string>): [string, string][] {
   return Object.entries(record).filter(([, v]) => v.trim() !== "" && !/^-?0+(\.0+)?$/.test(v.trim()));
 }
 
-function Seal({ equivalent }: { equivalent: boolean }) {
-  return (
-    <svg className="seal" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <circle cx="32" cy="32" r="29" />
-      <circle cx="32" cy="32" r="24" strokeDasharray="2 3" />
-      {equivalent ? <path d="M21 33l7.5 7.5L44 25" strokeWidth="2.6" /> : <path d="M23 23l18 18M41 23L23 41" strokeWidth="2.6" />}
-    </svg>
-  );
-}
-
 /** The verdict: a certificate when equivalent, the minimal counterexample when not. */
-export function VerdictPanel({ verdict, jobId, error }: { verdict: Verdict | null; jobId: string | null; error?: string }) {
+export function VerdictPanel({
+  verdict,
+  jobId,
+  error,
+  hashes,
+}: {
+  verdict: Verdict | null;
+  jobId: string | null;
+  error?: string;
+  hashes?: { legacy?: string | null; port?: string | null };
+}) {
   if (error && !verdict) {
     return (
       <div className="verdict verdict--differs" role="alert">
-        <Seal equivalent={false} />
+        <span className="stamp stamp--restless" aria-hidden="true">
+          Failed
+        </span>
         <div>
           <h3>The run did not finish</h3>
           <p>{error}</p>
@@ -43,7 +46,9 @@ export function VerdictPanel({ verdict, jobId, error }: { verdict: Verdict | nul
   const ok = verdict.equivalent;
   return (
     <div className={`verdict ${ok ? "verdict--match" : "verdict--differs"}`}>
-      <Seal equivalent={ok} />
+      <span className={`stamp ${ok ? "stamp--risen" : "stamp--restless"}`} aria-hidden="true">
+        {ok ? "Risen" : "Restless"}
+      </span>
       <div className="verdict__body">
         <h3>{ok ? "Risen: the port is equivalent" : "Restless: the port differs"}</h3>
         <p>
@@ -114,12 +119,50 @@ export function VerdictPanel({ verdict, jobId, error }: { verdict: Verdict | nul
         )}
 
         {jobId && (
-          <p className="verdict__links">
-            <a href={`/api/jobs/${jobId}/certificate?format=html`} target="_blank" rel="noreferrer">
-              {ok ? "Open the Certificate" : "Open the Report"}
-            </a>
-            <a href={`/api/jobs/${jobId}/certificate?format=md`}>Download as Markdown</a>
-          </p>
+          <div className={`certificate ${ok ? "certificate--risen" : "certificate--restless"}`}>
+            {ok && <img className="certificate__bg" src={parchment} alt="" aria-hidden="true" />}
+            <div className="certificate__inner">
+              <p className="certificate__kicker">{ok ? "Certificate of Resurrection" : "Death Certificate"}</p>
+              <dl className="certificate__facts">
+                <div>
+                  <dt>Legacy program</dt>
+                  <dd translate="no">{verdict.old}</dd>
+                </div>
+                {hashes?.legacy && (
+                  <div>
+                    <dt>sha256</dt>
+                    <dd className="certificate__hash" translate="no">
+                      {hashes.legacy}
+                    </dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Port</dt>
+                  <dd translate="no">{verdict.new}</dd>
+                </div>
+                {hashes?.port && (
+                  <div>
+                    <dt>sha256</dt>
+                    <dd className="certificate__hash" translate="no">
+                      {hashes.port}
+                    </dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Cases · records · seed</dt>
+                  <dd>
+                    {fmt.format(verdict.cases_run)} · {fmt.format(verdict.records_compared)} · {verdict.seed}
+                  </dd>
+                </div>
+              </dl>
+              <p className="verdict__links">
+                <a href={`/api/jobs/${jobId}/certificate?format=html`} target="_blank" rel="noreferrer">
+                  {ok ? "Open the Certificate" : "Open the Report"}
+                </a>
+                <a href={`/api/jobs/${jobId}/certificate?format=md`}>Download as Markdown</a>
+              </p>
+            </div>
+          </div>
         )}
       </div>
     </div>

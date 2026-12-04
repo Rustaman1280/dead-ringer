@@ -76,8 +76,8 @@ export function SideBySide({
   originalLabel?: string;
 }) {
   return (
-    <section className="side-by-side" aria-labelledby="code-title">
-      <h2 id="code-title">The dead and its ringer</h2>
+    <section className="side-by-side" aria-label="Original and port source">
+      <h2>The dead and its ringer</h2>
       <div className="split">
         <Code source={cobol} lang={lang} label={originalLabel} />
         <Code source={port} lang="python" label={portLabel} />

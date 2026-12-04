@@ -112,16 +112,30 @@ def render_html(job: Job, corpse: Corpse) -> str:
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>{title} · {e(corpse.title)}</title>
 <style>
-body{{background:#0b0d12;color:#e8e4d8;font-family:Georgia,serif;margin:0;padding:3rem 1rem}}
-main{{max-width:760px;margin:auto;border:2px solid #7dffb0;border-radius:14px;padding:2.5rem;
-background:#141821;box-shadow:0 0 40px rgba(125,255,176,.15)}}
-h1{{color:#7dffb0;letter-spacing:.06em;margin:0}} .seal{{float:right;border:3px double #7dffb0;
-border-radius:50%;padding:1.1rem .8rem;color:#7dffb0;font-weight:bold;transform:rotate(-12deg)}}
-.restless h1,.restless .seal{{color:#ff9b54;border-color:#ff9b54}}
-table{{border-collapse:collapse;width:100%;margin:1rem 0}} td,th{{border-bottom:1px solid #2c3242;
-padding:.35rem .5rem;text-align:left}} code{{font-family:ui-monospace,monospace;font-size:.9em}}
-.bad{{color:#ff9b54;font-weight:bold}} pre{{background:#0b0d12;padding:1rem;overflow:auto}}
-@media print{{body{{background:#fff;color:#000}} main{{background:#fff;box-shadow:none}}}}
+body{{background:#05080f;color:#2e2113;font-family:Georgia,'Times New Roman',serif;margin:0;padding:3rem 1rem;
+background-image:radial-gradient(1px 1px at 18% 24%,rgba(207,224,255,.5) 50%,transparent 51%),
+radial-gradient(1px 1px at 74% 12%,rgba(207,224,255,.4) 50%,transparent 51%),
+radial-gradient(1.5px 1.5px at 88% 58%,rgba(207,224,255,.3) 50%,transparent 51%)}}
+main{{max-width:760px;margin:auto;border:3px double #8a6a2f;border-radius:6px;padding:2.6rem 2.4rem;position:relative;
+background:linear-gradient(160deg,#f3e7c8 0%,#ecd9ac 55%,#e2c98d 100%);color:#2e2113;
+box-shadow:0 30px 80px -30px rgba(0,0,0,.9),0 0 60px -20px rgba(255,180,84,.35),inset 0 0 60px rgba(138,106,47,.25)}}
+main::before{{content:"";position:absolute;inset:10px;border:1px solid rgba(138,106,47,.55);border-radius:4px;pointer-events:none}}
+h1{{color:#5a3d14;letter-spacing:.08em;margin:0;font-variant:small-caps;font-size:1.9rem}}
+.seal{{float:right;border:3px double #1d6b4a;border-radius:50%;width:92px;height:92px;display:flex;align-items:center;
+justify-content:center;color:#1d6b4a;font-weight:bold;letter-spacing:.12em;transform:rotate(-12deg);
+box-shadow:inset 0 0 14px rgba(29,107,74,.25);margin:0 0 1rem 1rem;text-align:center}}
+.restless{{background:linear-gradient(160deg,#171019 0%,#120a10 60%,#0d0709 100%);color:#e9d5d5;border-color:#7a2b2b;
+box-shadow:0 30px 80px -30px rgba(0,0,0,.9),0 0 60px -20px rgba(255,107,107,.35)}}
+.restless::before{{border-color:rgba(255,107,107,.4)}}
+.restless h1{{color:#ff8f8f}} .restless .seal{{color:#ff6b6b;border-color:#ff6b6b;box-shadow:inset 0 0 14px rgba(255,107,107,.3)}}
+table{{border-collapse:collapse;width:100%;margin:1rem 0}} td,th{{border-bottom:1px solid rgba(138,106,47,.35);
+padding:.4rem .5rem;text-align:left}} .restless td,.restless th{{border-bottom-color:rgba(255,107,107,.25)}}
+code{{font-family:ui-monospace,monospace;font-size:.9em;word-break:break-all}}
+.bad{{color:#b3261e;font-weight:bold}} .restless .bad{{color:#ff6b6b}}
+pre{{background:rgba(46,33,19,.08);border:1px solid rgba(138,106,47,.35);border-radius:6px;padding:1rem;overflow:auto}}
+.restless pre{{background:rgba(0,0,0,.4);border-color:rgba(255,107,107,.3)}}
+small{{opacity:.8}}
+@media print{{body{{background:#fff}} main{{box-shadow:none}}}}
 </style></head>
 <body><main class="{"risen" if f["risen"] else "restless"}">
 <div class="seal">{seal}</div>
